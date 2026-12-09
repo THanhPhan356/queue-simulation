@@ -1,0 +1,273 @@
+--- a/src/animpacket.cpp
++++ b/src/animpacket.cpp
+@@ -51,30 +51,11 @@
+   setVisible(false);
+   setZValue(ANIMPACKET_ZVAVLUE);
+ 
++  Q_UNUSED (metaInfo)
++  Q_UNUSED (showMetaInfo)
+   m_infoText = new QGraphicsSimpleTextItem (this);
+-  if(showMetaInfo)
+-    {
+-      m_infoText->setText ("p");
+-      m_infoText->setFlag (QGraphicsItem::ItemIgnoresTransformations);
+-
+-
+-      qreal textAngle = m_line.angle ();
+-      if(textAngle < 90)
+-        {
+-          textAngle = 360-textAngle;
+-        }
+-      else if (textAngle > 270)
+-        {
+-          textAngle = 360-textAngle;
+-        }
+-      else
+-        {
+-          textAngle = 180-textAngle;
+-        }
+-      m_infoText->setTransform (QTransform().rotate (textAngle));
+-      m_infoText->setText (getMeta(metaInfo));
+-    }
+-
++  m_infoText->setVisible (false);
++  m_boundingRect = QRectF (-25, -25, 50, 50);
+ }
+ 
+ AnimPacket::~AnimPacket ()
+@@ -745,198 +726,52 @@
+ void
+ AnimPacket::paint (QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget)
+ {
+-  Q_UNUSED(option)
+-  Q_UNUSED(widget)
+-  //NS_LOG_DEBUG ("Packet Transform:" << transform());
+-  //NS_LOG_DEBUG ("Device Transform:" << painter->deviceTransform());
+-  //NS_LOG_DEBUG ("Scene Transform:" << sceneTransform());
+-  QPen p;
++  Q_UNUSED (option)
++  Q_UNUSED (widget)
++
+   QTransform viewTransform = AnimatorView::getInstance ()->transform ();
+-  painter->save ();
+-  QPainterPath arrowTailPath;
+-  arrowTailPath.moveTo (0, 0);
+-  qreal mag = getRadius ();
+-
+-  qreal transformedMag = 2 * (10/viewTransform.m22 ());
+-
+-  if (!m_isWPacket)
+-    {
+-      qreal timeElapsed = m_currentTime - getFirstBitTx ();
+-      mag = m_velocity * timeElapsed;
+-      qreal magLbTx = 0;
+-      //NS_LOG_DEBUG ("First Bit Mag:" << mag);
+-      if (m_currentTime > getLastBitTx ())
+-        {
+-          timeElapsed = m_currentTime - getLastBitTx ();
+-          magLbTx = m_velocity * timeElapsed;
+-        }
+-      if (m_currentTime > getFirstBitRx ())
+-        {
+-          qreal fullDistance = m_velocity * (getFirstBitRx () - getFirstBitTx ());
+-          mag = fullDistance;
++  qreal scale = qMax (0.05, qAbs (viewTransform.m22 ()));
++  qreal inv = 1.0 / scale;
++  qreal hw = 11.0 * inv;
++  qreal hh = 7.5 * inv;
+ 
+-        }
+-      mag -= magLbTx;
+-      //NS_LOG_DEBUG ("Mag:" << mag << " MagLbTx:" << magLbTx);
+-      arrowTailPath.lineTo (-mag, 0);
+-      arrowTailPath.addEllipse( QPointF (-mag, 0), transformedMag/10, transformedMag/10);
+-    }
+-  else
++  QRectF nextBounds (-hw - 3.0 * inv, -hh - 3.0 * inv, 2.0 * (hw + 3.0 * inv), 2.0 * (hh + 3.0 * inv));
++  if (nextBounds != m_boundingRect)
+     {
+-      arrowTailPath.lineTo (-mag , 0);
+-
++      prepareGeometryChange ();
++      m_boundingRect = nextBounds;
+     }
+-  //arrowTailPath.addText (-mag, 0, f, "HOLA");
+-  p.setColor (Qt::blue);
+-  //p.setWidthF (0.75);
+-  p.setCosmetic (true);
+-  painter->setPen (p);
+-  painter->rotate (360 - m_line.angle ());
+-  painter->drawPath (arrowTailPath);
+-  painter->restore ();
+-
+-
+-
+-  QPolygonF arrowHeadPolygon;
+-
+-  QPainterPath arrowHeadPath;
+-  qreal arrowHeadLength = transformedMag;
+-
+-  arrowHeadPolygon << QPointF (0, 0)
+-                   << QPointF (-arrowHeadLength * cos (PI/10), -arrowHeadLength * sin (PI/10))
+-                   << QPointF (-(arrowHeadLength/2) * cos (PI/10), 0)
+-                   << QPointF (-arrowHeadLength * cos (PI/10), arrowHeadLength * sin (PI/10));
+-
+-  arrowHeadPath.lineTo (-arrowHeadLength * cos (PI/10), -arrowHeadLength * sin (PI/10));
+-  arrowHeadPath.moveTo (0, 0);
+-  arrowHeadPath.lineTo (-arrowHeadLength * cos (PI/10), arrowHeadLength * sin (PI/10));
+-  arrowHeadPath.moveTo (0, 0);
+-
+-  arrowHeadPath.moveTo (0, 0);
+-  painter->save();
+-  QPen arrowHeadPen;
+-  arrowHeadPen.setCosmetic (true);
+-  //arrowHeadPen.setWidthF (0.75);
+-
+-  QColor black (0, 0, 5, 130);
+-  arrowHeadPen.setColor (black);
+-
+-  painter->setPen(arrowHeadPen);
+-  painter->rotate (360 - m_line.angle ());
+-  QBrush brush;
+-  brush.setColor (black);
+-  brush.setStyle (Qt::SolidPattern);
+-  painter->setBrush (brush);
+-  painter->drawPolygon (arrowHeadPolygon);
+-  painter->restore ();
+-
+-
+-
+-
+-  QPainterPath path;
+-  path.moveTo (0, 0);
+-  path.addPath (arrowHeadPath);
+-  //path.moveTo (0, 0);
+-  path.addPath (arrowTailPath);
+-
+-
+-  m_boundingRect = path.boundingRect ();
+-  QTransform t;
+-  t.rotate(360 - m_line.angle ());
+-  m_boundingRect = t.mapRect (m_boundingRect);
+-
+-
+-
+-
+ 
+   painter->save ();
+-  QTransform textTransform;
+-  qreal textAngle = m_line.angle ();
+-  if(textAngle < 90)
+-    {
+-      textAngle = 360-textAngle;
+-    }
+-  else if (textAngle > 270)
+-    {
+-      textAngle = 360-textAngle;
+-    }
+-  else
+-    {
+-      textAngle = 180-textAngle;
+-    }
+-  textTransform.rotate (textAngle);
+-  QPainterPath textPath;
+-
++  painter->setRenderHint (QPainter::Antialiasing, true);
+ 
+-  QPen p1 = painter->pen ();
+-  p1.setColor (Qt::red);
+-  p1.setStyle (Qt::SolidLine);
+-  QBrush brush2 = painter->brush ();
+-  brush2.setStyle (Qt::SolidPattern);
+-  brush2.setColor (Qt::black);
+-  p1.setWidthF (1/viewTransform.m22 ());
+-  p1.setBrush (brush2);
+-  painter->setBrush (brush2);
+-  painter->setPen (p1);
+-  painter->setTransform (m_infoText->transform ());
+-  QRectF textBoundingRect = textTransform.mapRect (textPath.boundingRect ());
++  QPen borderPen (QColor (180, 83, 9));
++  borderPen.setWidthF (1.6);
++  borderPen.setCosmetic (true);
++  borderPen.setJoinStyle (Qt::RoundJoin);
++
++  // Envelope body
++  QRectF body (-hw, -hh, 2.0 * hw, 2.0 * hh);
++  painter->setPen (borderPen);
++  painter->setBrush (QColor (254, 243, 199));
++  painter->drawRoundedRect (body, 1.5 * inv, 1.5 * inv);
++
++  // Bottom crease lines
++  QPen creasePen (QColor (217, 119, 6));
++  creasePen.setWidthF (1.2);
++  creasePen.setCosmetic (true);
++  painter->setPen (creasePen);
++  painter->drawLine (QPointF (-hw + 0.5 * inv, hh - 0.5 * inv), QPointF (-hw * 0.25, hh * 0.05));
++  painter->drawLine (QPointF (hw - 0.5 * inv, hh - 0.5 * inv), QPointF (hw * 0.25, hh * 0.05));
++
++  // Top triangular flap
++  QPolygonF flap;
++  flap << QPointF (-hw, -hh) << QPointF (0.0, hh * 0.25) << QPointF (hw, -hh);
++  painter->setPen (borderPen);
++  painter->setBrush (QColor (253, 230, 138));
++  painter->drawPolygon (flap);
+ 
+   painter->restore ();
+-  m_boundingRect = QRectF (QPointF(qMin (m_boundingRect.left (), textBoundingRect.left ()),
+-                                  qMin (m_boundingRect.top (), textBoundingRect.top ())),
+-                          QPointF(qMax (m_boundingRect.right (), textBoundingRect.right ()),
+-                                  qMax (m_boundingRect.bottom (), textBoundingRect.bottom ())));
+-
+-
+-
+-
+-
+-  QPointF p_1;// = mapFromScene(m_line.p1());
+-  QPointF p_2;// = mapFromScene(m_line.p2());
+-  p_1 = mapFromScene(m_line.p1());
+-  p_2 = mapFromScene(m_line.p2());
+-
+-  bool leftToRight = false;
+-  if (p_1.x () < p_2.x ())
+-    {
+-      leftToRight = true;
+-
+-    }
+-
+-  if (m_isWPacket)
+-    {
+-      if (leftToRight)
+-        {
+-          QTransform tempTransform;
+-          tempTransform.rotate(360 - m_line.angle());
+-          m_infoText->setPos(tempTransform.map(QPointF(-mag * 3/4, 0)));
+-        }
+-      else
+-        {
+-          QTransform tempTransform;
+-          tempTransform.rotate(360 - m_line.angle());
+-
+-          m_infoText->setPos(tempTransform.map(QPointF(-mag / 4, 0)));
+-        }
+-    }
+-  else
+-    {
+-      if (leftToRight)
+-        {
+-          QTransform tempTransform;
+-          tempTransform.rotate(360 - m_line.angle());
+-          m_infoText->setPos(tempTransform.map(QPointF(-mag, 0)));
+-        }
+-      else
+-        {
+-          QTransform tempTransform;
+-          tempTransform.rotate(360 - m_line.angle());
+-
+-          m_infoText->setPos(tempTransform.map(QPointF(0, 0)));
+-        }
+-    }
+-
+-
+ }
+ 
+ 

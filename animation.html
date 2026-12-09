@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NS-3 Multipath Queueing Network — Animation</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-2: #172033;
+      --border: #24324a;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --b1: #38bdf8;
+      --b2: #f59e0b;
+      --b3: #10b981;
+      --danger: #ef4444;
+      --accent: #6366f1;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    .app {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 14px 18px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+    }
+    .title-block h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    .title-block .sub {
+      color: var(--muted);
+      font-size: 12.5px;
+      margin-top: 2px;
+      font-family: ui-monospace, Consolas, monospace;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .btn:hover { border-color: #4b658f; background: #1d2940; }
+    .btn.primary { background: #1d4ed8; border-color: #2563eb; }
+    .btn.primary:hover { background: #2563eb; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #1e293b;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .pill.live { color: #34d399; border-color: #065f46; background: #052e23; }
+    .pill.warn { color: #fbbf24; border-color: #78350f; background: #2a1805; cursor: pointer; }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .topo-wrap {
+      position: relative;
+      padding: 10px;
+    }
+    #topoCanvas {
+      width: 100%;
+      height: 460px;
+      display: block;
+      border-radius: 8px;
+      background: radial-gradient(circle at 50% 35%, #111c33 0%, #090f1d 100%);
+    }
+    .drop-overlay {
+      position: absolute;
+      inset: 10px;
+      border: 2px dashed var(--b1);
+      border-radius: 10px;
+      background: rgba(11, 17, 32, 0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--b1);
+      pointer-events: none;
+    }
+    .drop-overlay.active { display: flex; }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .ctrl-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .ctrl-left, .ctrl-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    select.ctrl-select {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .time-readout {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #f8fafc;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 8px;
+      min-width: 165px;
+      text-align: center;
+    }
+    .chk-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      user-select: none;
+      font-weight: 600;
+      font-size: 12.5px;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .scrubber-wrap {
+      position: relative;
+      padding: 4px 0;
+    }
+    .window-bar {
+      position: relative;
+      height: 8px;
+      background: #1e293b;
+      border-radius: 999px;
+      margin-bottom: 6px;
+      overflow: hidden;
+    }
+    .window-highlight {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: linear-gradient(90deg, rgba(56,189,248,0.55), rgba(16,185,129,0.55));
+      border-radius: 999px;
+    }
+    input[type="range"].timeline {
+      width: 100%;
+      accent-color: var(--b1);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 1024px) {
+      .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    }
+    .branch-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .branch-card.b1 { border-top-color: var(--b1); }
+    .branch-card.b2 { border-top-color: var(--b2); }
+    .branch-card.b3 { border-top-color: var(--b3); }
+    .branch-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 8px;
+    }
+    .branch-head h3 { margin: 0; font-size: 15px; }
+    .branch-path {
+      color: var(--muted);
+      font-size: 12px;
+      font-family: ui-monospace, Consolas, monospace;
+      margin-bottom: 10px;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .stat-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 8px;
+    }
+    .stat-box .k { font-size: 11px; color: var(--muted); }
+    .stat-box .v {
+      font-size: 14px;
+      font-weight: 700;
+      font-family: ui-monospace, Consolas, monospace;
+      margin-top: 1px;
+    }
+
+    h2.sec-title {
+      margin: 0 0 8px 0;
+      font-size: 14.5px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #f1f5f9;
+    }
+    #chartCanvas {
+      width: 100%;
+      height: 225px;
+      display: block;
+      background: #0b1325;
+      border-radius: 8px;
+      cursor: crosshair;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      font-family: ui-monospace, Consolas, monospace;
+    }
+    th, td {
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+    }
+    th:first-child, td:first-child { text-align: left; }
+    th { color: var(--muted); font-weight: 600; font-family: "Segoe UI", sans-serif; }
+    .empty-msg {
+      padding: 28px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 15px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="title-block">
+        <h1>Mô phỏng Mạng Hàng Đợi Đa Nhánh (NS-3 Real Trace)</h1>
+        <div class="sub" id="metaSub">Chưa nạp dữ liệu — chạy .\run-sim.ps1 hoặc kéo thả results/anim-trace.json</div>
+      </div>
+      <div class="header-actions">
+        <span class="pill" id="modePill">Chờ dữ liệu</span>
+        <button class="pill warn" id="jumpWinBtn" style="display:none;" title="Nhảy tới đoạn có gói tin chi tiết">
+          Về đoạn gói chi tiết
+        </button>
+        <input type="file" id="fileInput" accept=".json" style="display:none;" />
+        <button class="btn" id="loadFileBtn">Tải anim-trace.json</button>
+      </div>
+    </header>
+
+    <div class="card topo-wrap" id="dropZone">
+      <canvas id="topoCanvas"></canvas>
+      <div class="drop-overlay" id="dropOverlay">Thả file anim-trace.json vào đây</div>
+    </div>
+
+    <div class="card controls">
+      <div class="ctrl-row">
+        <div class="ctrl-left">
+          <button class="btn primary" id="playBtn">Tạm dừng (Space)</button>
+          <button class="btn" id="restartBtn">Chạy lại đoạn gói</button>
+          <label style="color:var(--muted);font-size:12.5px;">Tốc độ:</label>
+          <select class="ctrl-select" id="speedSelect">
+            <option value="0.005">0.005x (rất chậm)</option>
+            <option value="0.01">0.01x</option>
+            <option value="0.02" selected>0.02x (khuyên dùng)</option>
+            <option value="0.05">0.05x</option>
+            <option value="0.1">0.1x</option>
+            <option value="0.5">0.5x</option>
+            <option value="1">1.0x (thời gian thực)</option>
+          </select>
+          <div class="time-readout" id="timeReadout">t = 0.000 ms</div>
+        </div>
+        <div class="ctrl-right">
+          <label class="chk-label"><input type="checkbox" id="chkB1" checked /><span class="dot" style="background:var(--b1)"></span>Nhánh 1</label>
+          <label class="chk-label"><input type="checkbox" id="chkB2" checked /><span class="dot" style="background:var(--b2)"></span>Nhánh 2</label>
+          <label class="chk-label"><input type="checkbox" id="chkB3" checked /><span class="dot" style="background:var(--b3)"></span>Nhánh 3</label>
+        </div>
+      </div>
+      <div class="scrubber-wrap">
+        <div class="window-bar" title="Vùng màu sáng là khoảng thời gian ghi gói tin chi tiết">
+          <div class="window-highlight" id="winHighlight"></div>
+        </div>
+        <input type="range" class="timeline" id="timeSlider" min="0" max="20000" step="1" value="1000" />
+      </div>
+    </div>
+
+    <div class="grid-3" id="branchCards"></div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2 class="sec-title">
+          <span>Độ dài hàng đợi theo thời gian (3 liên kết Microwave 20 Mbps)</span>
+          <span style="font-size:12px;color:var(--muted);font-weight:400;">Click vào biểu đồ để tua</span>
+        </h2>
+        <canvas id="chartCanvas"></canvas>
+      </div>
+      <div class="card">
+        <h2 class="sec-title">
+          <span>Lý thuyết M/M/1 vs Kết quả mô phỏng</span>
+          <span id="berBadge" style="font-size:12px;color:var(--muted);font-weight:500;"></span>
+        </h2>
+        <div style="overflow-x:auto;">
+          <table id="theoryTable">
+            <thead>
+              <tr>
+                <th>Hàng đợi / Nhánh</th>
+                <th>λ (pkt/s)</th>
+                <th>μ (pkt/s)</th>
+                <th>ρ = λ/μ</th>
+                <th>W lý thuyết</th>
+                <th>Thực đo</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="results/anim-data.js"></script>
+  <script>
+    (() => {
+      const BRANCH_COLORS = { 1: "#38bdf8", 2: "#f59e0b", 3: "#10b981" };
+      const LINK_STYLE = {
+        ETH: { color: "#475569", width: 3.5, dash: [] },
+        FIBER: { color: "#0284c7", width: 4, dash: [] },
+        MW: { color: "#a855f7", width: 3, dash: [7, 5] },
+        LOSSY: { color: "#f43f5e", width: 3.5, dash: [8, 5] }
+      };
+
+      let DATA = null;
+      let playing = true;
+      let simTimeMs = 1000;
+      let speed = 0.02;
+      let lastFrameTs = null;
+      let activeDrops = [];
+      let lastDropScanIdx = 0;
+
+      const topoCanvas = document.getElementById("topoCanvas");
+      const topoCtx = topoCanvas.getContext("2d");
+      const chartCanvas = document.getElementById("chartCanvas");
+      const chartCtx = chartCanvas.getContext("2d");
+
+      const playBtn = document.getElementById("playBtn");
+      const restartBtn = document.getElementById("restartBtn");
+      const speedSelect = document.getElementById("speedSelect");
+      const timeSlider = document.getElementById("timeSlider");
+      const timeReadout = document.getElementById("timeReadout");
+      const modePill = document.getElementById("modePill");
+      const jumpWinBtn = document.getElementById("jumpWinBtn");
+      const winHighlight = document.getElementById("winHighlight");
+      const metaSub = document.getElementById("metaSub");
+      const berBadge = document.getElementById("berBadge");
+      const branchCards = document.getElementById("branchCards");
+      const theoryTbody = document.querySelector("#theoryTable tbody");
+
+      const chkB = {
+        1: document.getElementById("chkB1"),
+        2: document.getElementById("chkB2"),
+        3: document.getElementById("chkB3")
+      };
+
+      function resizeCanvas(canvas, cssHeight) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = canvas.clientWidth || 900;
+        const h = cssHeight;
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+        }
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { w, h };
+      }
+
+      function lowerBound(arr, targetMs) {
+        let lo = 0, hi = arr.length;
+        while (lo < hi) {
+          const mid = (lo + hi) >> 1;
+          if (arr[mid][0] < targetMs) lo = mid + 1;
+          else hi = mid;
+        }
+        return lo;
+      }
+
+      function getSnapshotAt(tMs) {
+        const snaps = DATA.snapshots;
+        if (!snaps || snaps.length === 0) return null;
+        let idx = lowerBound(snaps, tMs);
+        if (idx >= snaps.length) idx = snaps.length - 1;
+        else if (idx > 0 && Math.abs(snaps[idx - 1][0] - tMs) <= Math.abs(snaps[idx][0] - tMs)) {
+          idx = idx - 1;
+        }
+        return snaps[idx];
+      }
+
+      function loadTrace(data) {
+        DATA = data;
+        const durMs = (data.meta.duration || 20) * 1000;
+        const winStartMs = (data.meta.animWindowStart || 1) * 1000;
+        const winEndMs = (data.meta.animWindowEnd || 2.5) * 1000;
+
+        timeSlider.min = 0;
+        timeSlider.max = Math.round(durMs);
+        simTimeMs = winStartMs;
+        timeSlider.value = Math.round(simTimeMs);
+        activeDrops = [];
+        lastDropScanIdx = lowerBound(data.events || [], simTimeMs);
+
+        const leftPct = (winStartMs / durMs) * 100;
+        const widthPct = Math.max(1.5, ((winEndMs - winStartMs) / durMs) * 100);
+        winHighlight.style.left = leftPct + "%";
+        winHighlight.style.width = widthPct + "%";
+
+        metaSub.textContent =
+          `Rate: ${data.meta.rate1} / ${data.meta.rate2} / ${data.meta.rate3} | ` +
+          `Payload TB: ${data.meta.meanPacketSize} B | Queue: ${data.meta.queueSize} | ` +
+          `BER: ${Number(data.meta.ber).toExponential(1)} | ARQ: ${data.meta.arq ? "ON (" + data.meta.maxRetries + ")" : "OFF"} | ` +
+          `${(data.events || []).length.toLocaleString()} gói ghi trong [${data.meta.animWindowStart.toFixed(2)}s - ${data.meta.animWindowEnd.toFixed(2)}s]`;
+
+        berBadge.textContent = `PER TB = ${(data.meta.perMean * 100).toFixed(3)}%` +
+          (data.meta.arq ? ` -> sau ARQ ${(data.meta.residualPer * 100).toFixed(4)}%` : "");
+
+        renderBranchCards();
+        renderTheoryTable();
+        playing = true;
+        playBtn.textContent = "Tạm dừng (Space)";
+      }
+
+      function renderBranchCards() {
+        const paths = [
+          "PC → Br1-R1 → Br2-R2 → Br2-R3 → Server",
+          "PC → Br2-R1 → Br2-R2 → Br2-R3 → Server",
+          "PC → Br3-R1 → Br3-R2 → Br2-R3 → Server"
+        ];
+        const sumByBr = {};
+        for (const s of (DATA.summary || [])) sumByBr[s.branch] = s;
+        branchCards.innerHTML = DATA.branches.map((b, idx) => {
+          const s = sumByBr[b.id] || {};
+          return `
+            <div class="branch-card b${b.id}">
+              <div class="branch-head">
+                <h3>${b.name} (${b.rate})</h3>
+                <span style="font-size:12px;color:var(--muted);">${b.dstIp}</span>
+              </div>
+              <div class="branch-path">${paths[idx]}</div>
+              <div class="stats-grid">
+                <div class="stat-box"><div class="k">TX (tới t)</div><div class="v" id="b${b.id}Tx">0</div></div>
+                <div class="stat-box"><div class="k">RX (tới t)</div><div class="v" id="b${b.id}Rx">0</div></div>
+                <div class="stat-box"><div class="k">Thông lượng tức thời</div><div class="v" id="b${b.id}Mbps">0.00 Mbps</div></div>
+                <div class="stat-box"><div class="k">Tổng Loss (FlowMon)</div><div class="v">${s.lossPercent != null ? s.lossPercent.toFixed(2) + "%" : "-"}</div></div>
+                <div class="stat-box"><div class="k">Delay TB (FlowMon)</div><div class="v">${s.meanDelayMs != null ? s.meanDelayMs.toFixed(2) + " ms" : "-"}</div></div>
+                <div class="stat-box"><div class="k">Throughput TB</div><div class="v">${s.throughputMbps != null ? s.throughputMbps.toFixed(2) + " Mbps" : "-"}</div></div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function renderTheoryTable() {
+        const rows = (DATA.theory || []).map(t => {
+          const wStr = t.waitMs != null ? t.waitMs.toFixed(2) + " ms" : "∞ (quá tải)";
+          const rhoColor = t.rho >= 1 ? "#ef4444" : (t.rho >= 0.75 ? "#f59e0b" : "#34d399");
+          return `
+            <tr>
+              <td>${t.name}</td>
+              <td>${t.lambda.toFixed(1)}</td>
+              <td>${t.mu.toFixed(1)}</td>
+              <td style="color:${rhoColor};font-weight:700;">${t.rho.toFixed(3)}</td>
+              <td>${wStr}</td>
+              <td id="thAct-${t.linkIdx}">-</td>
+            </tr>
+          `;
+        });
+        const sumRows = (DATA.summary || []).map(s => `
+          <tr>
+            <td>Nhánh ${s.branch} (toàn tuyến)</td>
+            <td>${s.measuredLambdaPps.toFixed(1)}</td>
+            <td>-</td>
+            <td>-</td>
+            <td>-</td>
+            <td>${s.meanDelayMs.toFixed(2)} ms (${s.lossPercent.toFixed(2)}% rớt)</td>
+          </tr>
+        `);
+        theoryTbody.innerHTML = rows.join("") + sumRows.join("");
+      }
+
+      function drawQueueWidget(ctx, x, y, label, qLen, cap, dropCount, accent) {
+        const w = 104, h = 34;
+        const bx = x - w / 2, by = y - h / 2;
+        ctx.save();
+        ctx.fillStyle = "rgba(15, 23, 42, 0.94)";
+        ctx.strokeStyle = qLen >= cap * 0.8 ? "#ef4444" : accent;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, w, h, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        // Segmented buffer slots (10 slots)
+        const slots = 10;
+        const pad = 5;
+        const barW = w - 34;
+        const slotW = (barW - (slots - 1) * 2) / slots;
+        const fillFrac = Math.min(1, qLen / Math.max(1, cap));
+        const filledSlots = qLen > 0 ? Math.max(1, Math.round(fillFrac * slots)) : 0;
+
+        for (let i = 0; i < slots; i++) {
+          const sx = bx + pad + i * (slotW + 2);
+          const sy = by + 15;
+          const active = i >= slots - filledSlots;
+          ctx.fillStyle = active
+            ? (fillFrac > 0.8 ? "#ef4444" : fillFrac > 0.45 ? "#f59e0b" : "#38bdf8")
+            : "#1e293b";
+          ctx.fillRect(sx, sy, slotW, 13);
+        }
+
+        // Server circle on right
+        const cx = bx + w - 15, cy = by + 21;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 7.5, 0, Math.PI * 2);
+        ctx.fillStyle = qLen > 0 ? "#10b981" : "#1e293b";
+        ctx.fill();
+        ctx.strokeStyle = "#64748b";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        // Text header
+        ctx.fillStyle = "#e2e8f0";
+        ctx.font = "bold 10px ui-monospace, Consolas, monospace";
+        ctx.textAlign = "left";
+        ctx.fillText(`${label}: ${qLen}/${cap}`, bx + 5, by + 11);
+
+        if (dropCount > 0) {
+          ctx.fillStyle = "#fca5a5";
+          ctx.font = "bold 9.5px ui-monospace, Consolas, monospace";
+          ctx.textAlign = "right";
+          ctx.fillText(`-${dropCount}`, bx + w - 4, by + 11);
+        }
+        ctx.restore();
+      }
+
+      function drawTopology(nowWallMs) {
+        const { w, h } = resizeCanvas(topoCanvas, 460);
+        topoCtx.clearRect(0, 0, w, h);
+
+        if (!DATA) {
+          topoCtx.fillStyle = "#94a3b8";
+          topoCtx.font = "16px Segoe UI, sans-serif";
+          topoCtx.textAlign = "center";
+          topoCtx.fillText("Chưa có dữ liệu mô phỏng. Chạy .\\run-sim.ps1 hoặc kéo thả anim-trace.json.", w / 2, h / 2);
+          return;
+        }
+
+        const padX = 72, padY = 66;
+        const minX = 3, maxX = 34, minY = 2, maxY = 14;
+        const toPx = (gx, gy) => ({
+          x: padX + ((gx - minX) / (maxX - minX)) * (w - padX * 2),
+          y: padY + ((gy - minY) / (maxY - minY)) * (h - padY * 2)
+        });
+
+        const nodePos = DATA.nodes.map(n => ({ ...n, ...toPx(n.x, n.y) }));
+        const snap = getSnapshotAt(simTimeMs);
+        const cap = DATA.meta.queueCap || 100;
+        const winStartMs = DATA.meta.animWindowStart * 1000;
+        const winEndMs = DATA.meta.animWindowEnd * 1000;
+        const inDetailWin = simTimeMs >= winStartMs && simTimeMs <= winEndMs && (DATA.events || []).length > 0;
+
+        modePill.textContent = inDetailWin
+          ? "Chế độ: Từng gói NS-3 thật"
+          : "Chế độ: Lưu lượng & Hàng đợi (ngoài cửa sổ gói)";
+        modePill.className = "pill " + (inDetailWin ? "live" : "");
+        jumpWinBtn.style.display = inDetailWin || (DATA.events || []).length === 0 ? "none" : "inline-flex";
+
+        // 1. Draw links
+        DATA.links.forEach((lk, idx) => {
+          const a = nodePos[lk.from];
+          const b = nodePos[lk.to];
+          const st = lk.lossy ? LINK_STYLE.LOSSY : (LINK_STYLE[lk.type] || LINK_STYLE.ETH);
+
+          topoCtx.save();
+          topoCtx.beginPath();
+          topoCtx.moveTo(a.x, a.y);
+          topoCtx.lineTo(b.x, b.y);
+          topoCtx.strokeStyle = st.color;
+          topoCtx.lineWidth = st.width;
+          topoCtx.setLineDash(st.dash);
+          topoCtx.stroke();
+          topoCtx.restore();
+
+          // Utilization pulse when outside detail packet window
+          if (!inDetailWin && snap && snap[2][idx] > 0.01) {
+            const util = Math.min(1, snap[2][idx] / Math.max(1, lk.rateBps / 1e6));
+            const pulseCount = Math.max(1, Math.round(util * 5));
+            const phase = (nowWallMs * 0.0008 * (0.4 + util)) % 1;
+            for (let k = 0; k < pulseCount; k++) {
+              const t = (phase + k / pulseCount) % 1;
+              const px = a.x + (b.x - a.x) * t;
+              const py = a.y + (b.y - a.y) * t;
+              topoCtx.beginPath();
+              topoCtx.arc(px, py, 3.2 + util * 2.2, 0, Math.PI * 2);
+              topoCtx.fillStyle = lk.lossy ? "#fb7185" : "#38bdf8";
+              topoCtx.fill();
+            }
+          }
+
+          // Link label
+          const mx = (a.x + b.x) / 2;
+          const my = (a.y + b.y) / 2;
+          const isVert = Math.abs(a.x - b.x) < 2;
+          const label = lk.lossy
+            ? `MW ${lk.dataRate} LOSSY (${lk.effectiveDelayMs.toFixed(1)}ms)`
+            : `${lk.type} ${lk.dataRate} (${lk.delayMs.toFixed(0)}ms)`;
+          topoCtx.save();
+          topoCtx.font = "11px ui-monospace, Consolas, monospace";
+          topoCtx.fillStyle = lk.lossy ? "#fda4af" : "#94a3b8";
+          topoCtx.textAlign = "center";
+          if (isVert) {
+            topoCtx.fillText(label, mx + 62, my + 4);
+          } else {
+            topoCtx.fillText(label, mx, my - 10);
+          }
+          topoCtx.restore();
+        });
+
+        // 2. Draw real packets in flight from events
+        const events = DATA.events || [];
+        if (inDetailWin && events.length > 0) {
+          // Binary search packets whose start time is within [simTimeMs - 40, simTimeMs]
+          const lookbackMs = 45;
+          let i = lowerBound(events, simTimeMs - lookbackMs);
+          for (; i < events.length; i++) {
+            const ev = events[i];
+            const t0 = ev[0];
+            if (t0 > simTimeMs) break;
+            const linkIdx = ev[1];
+            const br = ev[2];
+            if (!chkB[br] || !chkB[br].checked) continue;
+
+            const sz = ev[3];
+            const txDur = ev[4];
+            const propMs = ev[5];
+            const status = ev[6];
+
+            if (status === 1) {
+              // Queue drop event occurs instantly at source node
+              if (simTimeMs - t0 <= 1.2 && i >= lastDropScanIdx) {
+                const lk = DATA.links[linkIdx];
+                const a = nodePos[lk.from];
+                activeDrops.push({ x: a.x, y: a.y - 16, text: "DROP Q", born: nowWallMs, color: "#ef4444" });
+              }
+              continue;
+            }
+
+            // Visual transit duration: true ns-3 (txDur + propMs), floored at 0.35ms so 1Gbps fiber packets stay visible at 0.02x speed
+            const visDur = Math.max(0.35, txDur + propMs);
+            const age = simTimeMs - t0;
+            if (age < 0 || age > visDur) {
+              if (status === 2 && age > visDur && age <= visDur + 1.2 && i >= lastDropScanIdx) {
+                const lk = DATA.links[linkIdx];
+                const b = nodePos[lk.to];
+                activeDrops.push({ x: b.x - 10, y: b.y - 18, text: "BER DROP", born: nowWallMs, color: "#fb7185" });
+              }
+              continue;
+            }
+
+            const u = Math.min(1, Math.max(0, age / visDur));
+            const lk = DATA.links[linkIdx];
+            const a = nodePos[lk.from];
+            const b = nodePos[lk.to];
+            const px = a.x + (b.x - a.x) * u;
+            const py = a.y + (b.y - a.y) * u;
+            const rad = 3.2 + Math.min(4.2, Math.sqrt(sz) * 0.09);
+
+            topoCtx.beginPath();
+            topoCtx.arc(px, py, rad, 0, Math.PI * 2);
+            topoCtx.fillStyle = status === 2 && u > 0.7 ? "#ef4444" : (BRANCH_COLORS[br] || "#e2e8f0");
+            topoCtx.fill();
+            topoCtx.lineWidth = 1;
+            topoCtx.strokeStyle = "#0b1120";
+            topoCtx.stroke();
+          }
+          lastDropScanIdx = i;
+        }
+
+        // 3. Draw floating drop alerts
+        activeDrops = activeDrops.filter(d => nowWallMs - d.born < 750);
+        for (const d of activeDrops) {
+          const p = (nowWallMs - d.born) / 750;
+          topoCtx.save();
+          topoCtx.globalAlpha = 1 - p;
+          topoCtx.fillStyle = d.color;
+          topoCtx.beginPath();
+          topoCtx.arc(d.x, d.y + 12, 4 + p * 14, 0, Math.PI * 2);
+          topoCtx.strokeStyle = d.color;
+          topoCtx.lineWidth = 1.8;
+          topoCtx.stroke();
+          topoCtx.font = "bold 11px ui-monospace, Consolas, monospace";
+          topoCtx.textAlign = "center";
+          topoCtx.fillText(d.text, d.x, d.y - p * 18);
+          topoCtx.restore();
+        }
+
+        // 4. Draw nodes
+        for (const n of nodePos) {
+          topoCtx.save();
+          if (n.kind === 1 || n.kind === 2) {
+            const rw = 64, rh = 38;
+            topoCtx.fillStyle = n.kind === 1 ? "#064e3b" : "#4c0519";
+            topoCtx.strokeStyle = n.kind === 1 ? "#10b981" : "#f43f5e";
+            topoCtx.lineWidth = 2.2;
+            topoCtx.beginPath();
+            topoCtx.roundRect(n.x - rw / 2, n.y - rh / 2, rw, rh, 9);
+            topoCtx.fill();
+            topoCtx.stroke();
+            topoCtx.fillStyle = "#f8fafc";
+            topoCtx.font = "bold 13px Segoe UI, sans-serif";
+            topoCtx.textAlign = "center";
+            topoCtx.fillText(n.name, n.x, n.y + 5);
+          } else {
+            const rw = 68, rh = 30;
+            topoCtx.fillStyle = "#172554";
+            topoCtx.strokeStyle = "#60a5fa";
+            topoCtx.lineWidth = 2;
+            topoCtx.beginPath();
+            topoCtx.roundRect(n.x - rw / 2, n.y - rh / 2, rw, rh, 8);
+            topoCtx.fill();
+            topoCtx.stroke();
+            topoCtx.fillStyle = "#eff6ff";
+            topoCtx.font = "bold 12.5px Segoe UI, sans-serif";
+            topoCtx.textAlign = "center";
+            topoCtx.fillText(n.name, n.x, n.y + 4.5);
+          }
+          topoCtx.restore();
+        }
+
+        // 5. Draw live M/M/1/K Queue Widgets on key bottleneck/MW links & any congested link
+        if (snap) {
+          const qLens = snap[1];
+          const qDrops = snap[3];
+          const berDrops = snap[4];
+
+          // Br1-R1 -> Br2-R2 (link 1, vertical)
+          const l1a = nodePos[DATA.links[1].from], l1b = nodePos[DATA.links[1].to];
+          drawQueueWidget(topoCtx, l1a.x - 68, (l1a.y + l1b.y) / 2, "Q-Br1", qLens[1], cap, qDrops[1], "#38bdf8");
+
+          // Br2-R2 -> Br2-R3 (link 4, bottleneck)
+          const l4a = nodePos[DATA.links[4].from], l4b = nodePos[DATA.links[4].to];
+          drawQueueWidget(topoCtx, (l4a.x + l4b.x) / 2, l4a.y + 34, "Q-Lossy", qLens[4], cap, qDrops[4] + berDrops[4], "#f43f5e");
+
+          // Br3-R2 -> Br2-R3 (link 8, vertical)
+          const l8a = nodePos[DATA.links[8].from], l8b = nodePos[DATA.links[8].to];
+          drawQueueWidget(topoCtx, l8a.x + 68, (l8a.y + l8b.y) / 2 - 22, "Q-Br3", qLens[8], cap, qDrops[8], "#10b981");
+
+          // Show PC queue if overflowing/non-empty
+          const pcQ = qLens[0] + qLens[2] + qLens[6];
+          const pcDrop = qDrops[0] + qDrops[2] + qDrops[6];
+          if (pcQ > 0 || pcDrop > 0) {
+            drawQueueWidget(topoCtx, nodePos[0].x + 68, nodePos[0].y - 34, "Q-PC", pcQ, cap, pcDrop, "#fbbf24");
+          }
+
+          // Update live branch card numbers
+          for (let b = 1; b <= 3; b++) {
+            const txEl = document.getElementById(`b${b}Tx`);
+            const rxEl = document.getElementById(`b${b}Rx`);
+            const mbEl = document.getElementById(`b${b}Mbps`);
+            if (txEl) txEl.textContent = snap[5][b - 1].toLocaleString();
+            if (rxEl) rxEl.textContent = snap[6][b - 1].toLocaleString();
+            if (mbEl) mbEl.textContent = snap[7][b - 1].toFixed(2) + " Mbps";
+          }
+
+          // Update theory table live queue column
+          for (const lkIdx of [1, 4, 8]) {
+            const el = document.getElementById(`thAct-${lkIdx}`);
+            if (el) el.textContent = `Q=${qLens[lkIdx]}, drop=${qDrops[lkIdx] + berDrops[lkIdx]}`;
+          }
+        }
+      }
+
+      function drawChart() {
+        const { w, h } = resizeCanvas(chartCanvas, 225);
+        chartCtx.clearRect(0, 0, w, h);
+        if (!DATA || !DATA.snapshots || DATA.snapshots.length === 0) return;
+
+        const padL = 42, padR = 14, padT = 18, padB = 26;
+        const cw = w - padL - padR;
+        const ch = h - padT - padB;
+        const snaps = DATA.snapshots;
+        const durMs = (DATA.meta.duration || 20) * 1000;
+
+        let maxQ = 10;
+        for (const s of snaps) {
+          maxQ = Math.max(maxQ, s[1][1], s[1][4], s[1][8]);
+        }
+        maxQ = Math.ceil(maxQ * 1.15);
+
+        // Grid
+        chartCtx.strokeStyle = "#1e293b";
+        chartCtx.lineWidth = 1;
+        chartCtx.font = "11px ui-monospace, Consolas, monospace";
+        chartCtx.fillStyle = "#64748b";
+        for (let g = 0; g <= 4; g++) {
+          const y = padT + (ch * g) / 4;
+          chartCtx.beginPath();
+          chartCtx.moveTo(padL, y);
+          chartCtx.lineTo(padL + cw, y);
+          chartCtx.stroke();
+          const val = Math.round(maxQ * (1 - g / 4));
+          chartCtx.textAlign = "right";
+          chartCtx.fillText(val.toString(), padL - 6, y + 4);
+        }
+
+        // Window shading
+        const wx0 = padL + ((DATA.meta.animWindowStart * 1000) / durMs) * cw;
+        const wx1 = padL + ((DATA.meta.animWindowEnd * 1000) / durMs) * cw;
+        chartCtx.fillStyle = "rgba(56, 189, 248, 0.08)";
+        chartCtx.fillRect(wx0, padT, Math.max(2, wx1 - wx0), ch);
+
+        const series = [
+          { idx: 1, color: "#38bdf8", name: "Br1-R1→Br2-R2" },
+          { idx: 8, color: "#10b981", name: "Br3-R2→Br2-R3" },
+          { idx: 4, color: "#f43f5e", name: "Br2-R2→Br2-R3 (Lossy)" }
+        ];
+        for (const sr of series) {
+          chartCtx.beginPath();
+          for (let i = 0; i < snaps.length; i++) {
+            const x = padL + (snaps[i][0] / durMs) * cw;
+            const y = padT + ch - (snaps[i][1][sr.idx] / maxQ) * ch;
+            if (i === 0) chartCtx.moveTo(x, y);
+            else chartCtx.lineTo(x, y);
+          }
+          chartCtx.strokeStyle = sr.color;
+          chartCtx.lineWidth = 1.8;
+          chartCtx.stroke();
+        }
+
+        // Playhead
+        const px = padL + (simTimeMs / durMs) * cw;
+        chartCtx.beginPath();
+        chartCtx.moveTo(px, padT);
+        chartCtx.lineTo(px, padT + ch);
+        chartCtx.strokeStyle = "#f8fafc";
+        chartCtx.lineWidth = 1.5;
+        chartCtx.stroke();
+
+        // Legend
+        let lx = padL + 8;
+        chartCtx.textAlign = "left";
+        for (const sr of series) {
+          chartCtx.fillStyle = sr.color;
+          chartCtx.fillRect(lx, 6, 10, 4);
+          chartCtx.fillStyle = "#cbd5e1";
+          chartCtx.fillText(sr.name, lx + 14, 11);
+          lx += 155;
+        }
+        // X-axis ticks
+        chartCtx.fillStyle = "#64748b";
+        chartCtx.textAlign = "center";
+        for (let t = 0; t <= DATA.meta.duration; t += 5) {
+          const x = padL + ((t * 1000) / durMs) * cw;
+          chartCtx.fillText(t + "s", x, h - 7);
+        }
+      }
+
+      function tick(ts) {
+        if (lastFrameTs == null) lastFrameTs = ts;
+        const dtWall = Math.min(50, ts - lastFrameTs);
+        lastFrameTs = ts;
+
+        if (DATA && playing) {
+          simTimeMs += dtWall * speed;
+          const maxMs = (DATA.meta.duration || 20) * 1000;
+          if (simTimeMs > maxMs) {
+            simTimeMs = DATA.meta.animWindowStart * 1000;
+            activeDrops = [];
+            lastDropScanIdx = lowerBound(DATA.events || [], simTimeMs);
+          }
+          timeSlider.value = Math.round(simTimeMs);
+        }
+        timeReadout.textContent = `t = ${(simTimeMs / 1000).toFixed(4)} s`;
+        drawTopology(ts);
+        drawChart();
+        requestAnimationFrame(tick);
+      }
+
+      function seekTo(ms) {
+        if (!DATA) return;
+        simTimeMs = Math.max(0, Math.min((DATA.meta.duration || 20) * 1000, ms));
+        timeSlider.value = Math.round(simTimeMs);
+        activeDrops = [];
+        lastDropScanIdx = lowerBound(DATA.events || [], simTimeMs);
+      }
+
+      playBtn.addEventListener("click", () => {
+        playing = !playing;
+        playBtn.textContent = playing ? "Tạm dừng (Space)" : "Phát tiếp (Space)";
+      });
+      restartBtn.addEventListener("click", () => {
+        if (!DATA) return;
+        seekTo(DATA.meta.animWindowStart * 1000);
+        playing = true;
+        playBtn.textContent = "Tạm dừng (Space)";
+      });
+      jumpWinBtn.addEventListener("click", () => {
+        if (!DATA) return;
+        seekTo(DATA.meta.animWindowStart * 1000);
+      });
+      speedSelect.addEventListener("change", () => {
+        speed = parseFloat(speedSelect.value) || 0.02;
+      });
+      timeSlider.addEventListener("input", () => {
+        seekTo(parseFloat(timeSlider.value));
+      });
+      chartCanvas.addEventListener("click", (e) => {
+        if (!DATA) return;
+        const rect = chartCanvas.getBoundingClientRect();
+        const padL = 42, padR = 14;
+        const rel = (e.clientX - rect.left - padL) / Math.max(1, rect.width - padL - padR);
+        seekTo(rel * DATA.meta.duration * 1000);
+      });
+      window.addEventListener("keydown", (e) => {
+        if (e.code === "Space" && e.target.tagName !== "INPUT" && e.target.tagName !== "SELECT") {
+          e.preventDefault();
+          playBtn.click();
+        }
+      });
+
+      const fileInput = document.getElementById("fileInput");
+      document.getElementById("loadFileBtn").addEventListener("click", () => fileInput.click());
+      fileInput.addEventListener("change", (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        f.text().then(txt => loadTrace(JSON.parse(txt))).catch(err => alert("Lỗi đọc JSON: " + err));
+      });
+      const dropZone = document.getElementById("dropZone");
+      const dropOverlay = document.getElementById("dropOverlay");
+      dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropOverlay.classList.add("active"); });
+      dropZone.addEventListener("dragleave", () => dropOverlay.classList.remove("active"));
+      dropZone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropOverlay.classList.remove("active");
+        const f = e.dataTransfer.files[0];
+        if (f) f.text().then(txt => loadTrace(JSON.parse(txt))).catch(err => alert("Lỗi đọc JSON: " + err));
+      });
+
+      if (window.ANIM_DATA) {
+        loadTrace(window.ANIM_DATA);
+      }
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

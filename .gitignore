@@ -1,0 +1,4 @@
+pcap/
+*.pcap
+.DS_Store
+Thumbs.db

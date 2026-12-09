@@ -1,0 +1,4 @@
+flowId,branch,source,destination,txPackets,rxPackets,lostPackets,lossPercent,measuredLambdaPps,throughputMbps,meanDelayMs
+1,1,10.1.1.1,10.200.0.1,1951,1931,0,0.0000,1026.8421,8.1273,23.1270
+2,3,10.1.7.1,10.200.0.3,1838,1838,0,0.0000,967.3684,7.8428,15.8051
+3,2,10.1.3.1,10.200.0.2,1899,1882,0,0.0000,999.4737,7.8097,17.3181
