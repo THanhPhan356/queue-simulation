@@ -29,7 +29,7 @@ cd "$NS3_DIR"
 ./ns3 run "multipath-queue $SIM_ARGS"
 
 mkdir -p "$WIN_DIR/results"
-cp -f results/flow-results.csv results/flowmon.xml "$WIN_DIR/results/" 2>/dev/null || true
+cp -f results/flow-results.csv results/source-results.csv results/link-results.csv results/arq-results.csv results/flowmon.xml "$WIN_DIR/results/" 2>/dev/null || true
 cp -f results/anim-trace.json results/anim-data.js "$WIN_DIR/results/" 2>/dev/null || true
 cp -f multipath-queue.xml multipath-routes.xml "$WIN_DIR/" 2>/dev/null || true
 '@

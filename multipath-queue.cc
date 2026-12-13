@@ -1,17 +1,14 @@
 // multipath-queue.cc
 //
-// 3 branches PC -> Server, built from queues (M/M/1/K style):
-//   Branch 1 : PC -> Br1-R1 -> (down) Br2-R2 -> Br2-R3 -> Server      (1 router in branch 1)
-//   Branch 2 : PC -> Br2-R1 -> Br2-R2 -> Br2-R3 -> Server             (3 routers in branch 2)
-//   Branch 3 : PC -> Br3-R1 -> Br3-R2 -> (down) Br2-R3 -> Server      (2 routers in branch 3)
-//
-// - Offered load : --rate1/2/3 (e.g. 8Mbps, 2Gbps) is split into small packets
-// - Arrivals     : Poisson (exponential inter-arrival times, lambda = rate / packet size)
-// - Service      : exponential (exponential packet size => service time = size / link rate)
-// - Errors       : only on the Br2-R2 -> Br2-R3 microwave link (bit error rate)
-// - Links        : Ethernet 100 Mbps, Microwave 20 Mbps, Fiber 1 Gbps
-// - NetAnim      : every link is horizontal or vertical; routers use netanim-icons/queue.png
-//                  if that folder exists, otherwise plain nodes are drawn
+// Two Poisson sources, eight finite FIFO queues, two BER links and physical
+// NACK feedback loops. PC1 chooses top/middle/bottom; PC2 joins the bottom.
+// Top: R1 --BER--> R2 -> R3 or R7.
+// Middle: R4 -> R6. Bottom: R5 --BER--> R6 -> R7.
+// R3 and R7 merge into R8 -> Server.
+// An ARQ retry re-enters the SAME transmitting device queue; no artificial
+// reduction of BER or added propagation delay is used. Packet sizes are
+// truncated exponentials, retained across hops/retries: M/M/1 is only a
+// reference approximation, not an exact Jackson-network model.
 
 #include "ns3/applications-module.h"
 #include "ns3/core-module.h"
@@ -20,6 +17,7 @@
 #include "ns3/netanim-module.h"
 #include "ns3/network-module.h"
 #include "ns3/point-to-point-module.h"
+#include "ns3/ppp-header.h"
 #include "ns3/traffic-control-module.h"
 
 #include <algorithm>
@@ -59,7 +57,7 @@ FindIcon(const std::string& name)
 }
 
 // ---------------------------------------------------------------------------
-// Packet tag identifying source branch (1, 2, or 3) for trace animation
+// Packet tag identifying the original source (1 = PC1, 2 = PC2).
 // ---------------------------------------------------------------------------
 class BranchTag : public Tag
 {
@@ -100,13 +98,23 @@ class PoissonUdpSource : public Application
     PoissonUdpSource() = default;
     ~PoissonUdpSource() override = default;
 
-    void Setup(Address peer,
+    void Setup(const std::vector<Address>& peers,
+               const std::vector<double>& weights,
                double lambdaPps,
                double meanPayloadBytes,
                uint32_t maxPayloadBytes,
                uint8_t branchId = 0)
     {
-        m_peer = peer;
+        NS_ABORT_MSG_IF(peers.empty() || peers.size() != weights.size(), "Invalid source routes");
+        m_peers = peers;
+        double cumulative = 0.0;
+        for (double weight : weights)
+        {
+            cumulative += weight;
+            m_cumulative.push_back(cumulative);
+        }
+        NS_ABORT_MSG_IF(std::abs(cumulative - 1.0) > 1e-9, "Route weights must sum to one");
+        m_choice = CreateObject<UniformRandomVariable>();
         m_branchId = branchId;
         m_gap = CreateObject<ExponentialRandomVariable>();
         m_gap->SetAttribute("Mean", DoubleValue(1.0 / lambdaPps));
@@ -120,7 +128,6 @@ class PoissonUdpSource : public Application
     {
         m_socket = Socket::CreateSocket(GetNode(), UdpSocketFactory::GetTypeId());
         m_socket->Bind();
-        m_socket->Connect(m_peer);
         ScheduleNext();
     }
 
@@ -152,12 +159,20 @@ class PoissonUdpSource : public Application
         {
             pkt->AddPacketTag(BranchTag(m_branchId));
         }
-        m_socket->Send(pkt);
+        const double choice = m_choice->GetValue();
+        size_t route = 0;
+        while (route + 1 < m_peers.size() && choice >= m_cumulative[route])
+        {
+            ++route;
+        }
+        m_socket->SendTo(pkt, 0, m_peers[route]);
         ScheduleNext();
     }
 
     Ptr<Socket> m_socket;
-    Address m_peer;
+    std::vector<Address> m_peers;
+    std::vector<double> m_cumulative;
+    Ptr<UniformRandomVariable> m_choice;
     uint8_t m_branchId{0};
     Ptr<ExponentialRandomVariable> m_gap;
     Ptr<ExponentialRandomVariable> m_size;
@@ -193,6 +208,9 @@ MakeLink(Ptr<Node> a,
          bool enablePcap)
 {
     PointToPointHelper p2p;
+    // Let the finite device FIFO accept or drop every arrival. Otherwise TC
+    // silently drops at a stopped device before the DropTail trace sees it.
+    p2p.DisableFlowControl();
     p2p.SetDeviceAttribute("DataRate", StringValue(dataRate));
     // Large MTU so that exponentially distributed packet sizes are never fragmented.
     p2p.SetDeviceAttribute("Mtu", UintegerValue(65000));
@@ -216,8 +234,7 @@ MakeLink(Ptr<Node> a,
         p2p.EnablePcap("pcap/" + name, devices.Get(1), true);
     }
 
-    const double delayMs = std::stod(delay.substr(0, delay.find("ms")));
-    return {name, type, a, b, devices, interfaces, dataRate, delay, delayMs / 1000.0};
+    return {name, type, a, b, devices, interfaces, dataRate, delay, Time(delay).GetSeconds()};
 }
 
 // Error model: per-BIT error rate. ns-3 derives the probability that a packet is
@@ -250,20 +267,6 @@ PacketErrorFromBer(double ber, double bits)
     return 1.0 - std::pow(1.0 - ber, bits);
 }
 
-static double
-BerFromPacketError(double per, double bits)
-{
-    if (per <= 0.0)
-    {
-        return 0.0;
-    }
-    if (per >= 1.0)
-    {
-        return 1.0;
-    }
-    return -std::expm1(std::log1p(-per) / bits);
-}
-
 // Static host routes: every hop of `path` forwards `destination` to the next node.
 static void
 InstallPathRoutes(const std::vector<LinkInfo>& path, Ipv4Address destination)
@@ -280,6 +283,198 @@ InstallPathRoutes(const std::vector<LinkInfo>& path, Ipv4Address destination)
                                 static_cast<uint32_t>(outIf));
     }
 }
+
+// Feedback carries a packet UID and the transmission generation. Old NACKs
+// cannot retransmit a packet which has already succeeded or been retried.
+class NackHeader : public Header
+{
+  public:
+    static TypeId GetTypeId()
+    {
+        static TypeId tid = TypeId("ns3::QueueNackHeader")
+                                .SetParent<Header>()
+                                .AddConstructor<NackHeader>();
+        return tid;
+    }
+    TypeId GetInstanceTypeId() const override { return GetTypeId(); }
+    uint32_t GetSerializedSize() const override { return 12; }
+    void Serialize(Buffer::Iterator i) const override
+    {
+        i.WriteHtonU64(uid);
+        i.WriteHtonU32(generation);
+    }
+    uint32_t Deserialize(Buffer::Iterator i) override
+    {
+        uid = i.ReadNtohU64();
+        generation = i.ReadNtohU32();
+        return 12;
+    }
+    void Print(std::ostream& os) const override { os << uid << ":" << generation; }
+    uint64_t uid{0};
+    uint32_t generation{0};
+};
+NS_OBJECT_ENSURE_REGISTERED(NackHeader);
+
+// Selective NACK ARQ. Error detection happens at the receiving PHY. Only a
+// small NACK returns around the drawn loop; the cached DATA frame is queued
+// again at the original sender. Receiver success frees simulator bookkeeping
+// immediately (ideal error detection; no ACK traffic). A timeout recovers lost
+// NACKs. This is pipelined ARQ, not stop-and-wait.
+class LinkArq
+{
+  public:
+    void Setup(const LinkInfo& dataLink,
+               Ipv4Address feedbackDestination,
+               uint16_t port,
+               uint32_t maxRetries,
+               double timeoutSeconds)
+    {
+        m_sender = DynamicCast<PointToPointNetDevice>(dataLink.devices.Get(0));
+        m_maxRetries = maxRetries;
+        m_timeout = Seconds(timeoutSeconds);
+        m_nackRx = Socket::CreateSocket(dataLink.a, UdpSocketFactory::GetTypeId());
+        NS_ABORT_MSG_IF(m_nackRx->Bind(InetSocketAddress(feedbackDestination, port)) < 0,
+                        "Cannot bind NACK receiver");
+        m_nackRx->SetRecvCallback(MakeCallback(&LinkArq::ReceiveNack, this));
+        m_nackTx = Socket::CreateSocket(dataLink.b, UdpSocketFactory::GetTypeId());
+        m_nackTx->Bind();
+        NS_ABORT_MSG_IF(m_nackTx->Connect(InetSocketAddress(feedbackDestination, port)) < 0,
+                        "Cannot connect NACK sender");
+        m_sender->TraceConnectWithoutContext("PhyTxBegin", MakeCallback(&LinkArq::OnTx, this));
+        m_sender->TraceConnectWithoutContext("MacTxDrop", MakeCallback(&LinkArq::OnQueueDrop, this));
+        auto receiver = DynamicCast<PointToPointNetDevice>(dataLink.devices.Get(1));
+        receiver->TraceConnectWithoutContext("PhyRxDrop", MakeCallback(&LinkArq::OnError, this));
+        receiver->TraceConnectWithoutContext("PhyRxEnd", MakeCallback(&LinkArq::OnSuccess, this));
+    }
+
+    void Close()
+    {
+        for (auto& item : m_pending)
+        {
+            Simulator::Cancel(item.second.timeout);
+        }
+        m_pending.clear();
+        m_nackRx->Close();
+        m_nackTx->Close();
+    }
+
+    uint64_t retries{0};
+    uint64_t errors{0};
+    uint64_t exhausted{0};
+    uint64_t nackSent{0};
+    uint64_t nackReceived{0};
+    uint64_t timeoutRetries{0};
+
+  private:
+    struct Pending
+    {
+        Ptr<Packet> frame;
+        uint32_t generation{0};
+        EventId timeout;
+    };
+
+    void OnTx(Ptr<const Packet> packet)
+    {
+        if (!packet)
+        {
+            return;
+        }
+        auto& pending = m_pending[packet->GetUid()];
+        pending.frame = packet->Copy();
+        Simulator::Cancel(pending.timeout);
+        pending.timeout = Simulator::Schedule(m_timeout,
+                                               &LinkArq::OnTimeout,
+                                               this,
+                                               packet->GetUid(),
+                                               pending.generation);
+    }
+
+    void Forget(uint64_t uid)
+    {
+        auto it = m_pending.find(uid);
+        if (it != m_pending.end())
+        {
+            Simulator::Cancel(it->second.timeout);
+            m_pending.erase(it);
+        }
+    }
+
+    void OnSuccess(Ptr<const Packet> packet) { Forget(packet->GetUid()); }
+    void OnQueueDrop(Ptr<const Packet> packet) { Forget(packet->GetUid()); }
+
+    void OnError(Ptr<const Packet> packet)
+    {
+        ++errors;
+        const auto it = m_pending.find(packet->GetUid());
+        if (it == m_pending.end())
+        {
+            return;
+        }
+        NackHeader header;
+        header.uid = packet->GetUid();
+        header.generation = it->second.generation;
+        auto nack = Create<Packet>();
+        nack->AddHeader(header);
+        BranchTag source;
+        if (packet->PeekPacketTag(source))
+        {
+            nack->AddPacketTag(source);
+        }
+        if (m_nackTx->Send(nack) >= 0)
+        {
+            ++nackSent;
+        }
+    }
+
+    void ReceiveNack(Ptr<Socket> socket)
+    {
+        while (auto packet = socket->Recv())
+        {
+            if (packet->GetSize() < 12)
+            {
+                continue;
+            }
+            NackHeader header;
+            packet->RemoveHeader(header);
+            ++nackReceived;
+            Retry(header.uid, header.generation, false);
+        }
+    }
+
+    void OnTimeout(uint64_t uid, uint32_t generation) { Retry(uid, generation, true); }
+
+    void Retry(uint64_t uid, uint32_t generation, bool timedOut)
+    {
+        auto it = m_pending.find(uid);
+        if (it == m_pending.end() || it->second.generation != generation)
+        {
+            return;
+        }
+        Simulator::Cancel(it->second.timeout);
+        if (generation >= m_maxRetries)
+        {
+            ++exhausted;
+            m_pending.erase(it);
+            return;
+        }
+        auto frame = it->second.frame->Copy();
+        PppHeader ppp;
+        frame->RemoveHeader(ppp);
+        NS_ABORT_MSG_IF(ppp.GetProtocol() != 0x0021, "ARQ expects IPv4/PPP data");
+        ++it->second.generation;
+        ++retries;
+        timeoutRetries += timedOut ? 1 : 0;
+        // PointToPointNetDevice::Send adds PPP back and uses its ordinary FIFO.
+        m_sender->Send(frame, m_sender->GetBroadcast(), 0x0800);
+    }
+
+    Ptr<PointToPointNetDevice> m_sender;
+    Ptr<Socket> m_nackTx;
+    Ptr<Socket> m_nackRx;
+    uint32_t m_maxRetries{3};
+    Time m_timeout;
+    std::unordered_map<uint64_t, Pending> m_pending;
+};
 
 // ---------------------------------------------------------------------------
 // Trace-based Animation Recorder (captures real NS-3 packet & queue events)
@@ -507,7 +702,7 @@ struct AnimRecorder
 
     void Attach(const std::vector<LinkInfo>& links,
                 const std::vector<double>& effectiveDelaysSec,
-                Ptr<Node> pcNode,
+                const NodeContainer& pcNodes,
                 Ptr<Node> serverNode)
     {
         hooks.reserve(links.size());
@@ -519,7 +714,11 @@ struct AnimRecorder
             h->linkIdx = i;
             h->rateBps = static_cast<double>(DataRate(l.dataRate).GetBitRate());
             h->effectiveDelaySec = effectiveDelaysSec[i];
-            h->isFromPc = (l.a == pcNode);
+            h->isFromPc = false;
+            for (uint32_t source = 0; source < pcNodes.GetN(); ++source)
+            {
+                h->isFromPc = h->isFromPc || l.a == pcNodes.Get(source);
+            }
             h->isToServer = (l.b == serverNode);
             h->devTx = DynamicCast<PointToPointNetDevice>(l.devices.Get(0));
             h->devRx = DynamicCast<PointToPointNetDevice>(l.devices.Get(1));
@@ -591,20 +790,29 @@ int
 main(int argc, char* argv[])
 {
     // ---- parameters -------------------------------------------------------
-    std::string rate1 = "8Mbps";    // offered load, branch 1
-    std::string rate2 = "8Mbps";    // offered load, branch 2
-    std::string rate3 = "8Mbps";    // offered load, branch 3
-    double meanPacketSize = 1000.0; // mean UDP payload (bytes), exponential
+    std::string rate1 = "8Mbps"; // total traffic generated by PC1, before splitting
+    std::string rate2 = "8Mbps"; // total traffic generated by PC2
+    const std::string rate3 = "0bps"; // unused legacy web-animation metadata slot
+    double meanPacketSize = 1000.0;
     std::string ethRate = "100Mbps";
     std::string mwRate = "20Mbps";
     std::string fiberRate = "1Gbps";
+    std::string serviceRate = "20Mbps";
     std::string queueSize = "100p";
-    std::string durationText = "20";
+    double duration = 5.0;
+    double drainTime = 1.0;
     std::string berText = "1e-6";
+    std::string topBerText, bottomBerText;
+    double splitTop = 1.0 / 3.0;
+    double splitMiddle = 1.0 / 3.0;
+    double topToTop = 0.5;
     uint32_t maxRetries = 3;
-    bool arq = false;
-    bool pcap = true;
+    double arqTimeout = 0.25;
+    bool arq = true;
+    bool pcap = false;
     bool animation = true;
+    double nodeScale = 1.0;
+    double layoutScale = 1.5;
     bool webAnim = true;
     double animSampleMs = 25.0;
     double animWindowStart = 1.0;
@@ -612,189 +820,256 @@ main(int argc, char* argv[])
     uint32_t animMaxEvents = 25000;
 
     CommandLine cmd(__FILE__);
-    cmd.AddValue("rate1", "Offered load on branch 1, e.g. 8Mbps or 2Gbps", rate1);
-    cmd.AddValue("rate2", "Offered load on branch 2, e.g. 8Mbps or 2Gbps", rate2);
-    cmd.AddValue("rate3", "Offered load on branch 3, e.g. 8Mbps or 2Gbps", rate3);
-    cmd.AddValue("meanPacketSize", "Mean UDP payload size in bytes (exponential)", meanPacketSize);
-    cmd.AddValue("ethRate", "Ethernet link rate", ethRate);
-    cmd.AddValue("mwRate", "Microwave link rate", mwRate);
-    cmd.AddValue("fiberRate", "Fiber link rate", fiberRate);
-    cmd.AddValue("queueSize", "DropTail queue capacity, e.g. 100p or 50p", queueSize);
-    cmd.AddValue("duration", "Simulation duration in seconds", durationText);
-    cmd.AddValue("ber", "Bit error rate on the Br2-R2 -> Br2-R3 link, e.g. 1e-6", berText);
-    cmd.AddValue("arq", "Enable approximate hop-by-hop ARQ on the lossy link (0/1)", arq);
-    cmd.AddValue("maxRetries", "Max retransmissions represented by the ARQ model", maxRetries);
-    cmd.AddValue("pcap", "Write PCAP traces (0/1)", pcap);
-    cmd.AddValue("animation", "Write NetAnim XML (0/1)", animation);
-    cmd.AddValue("webAnim", "Write interactive HTML5 trace JSON/JS (0/1)", webAnim);
-    cmd.AddValue("animSampleMs", "Queue/throughput snapshot interval in ms", animSampleMs);
-    cmd.AddValue("animWindowStart", "Start time (s) for detailed packet animation", animWindowStart);
-    cmd.AddValue("animWindow", "Duration (s) for detailed packet animation", animWindow);
-    cmd.AddValue("animMaxEvents", "Max packet events recorded for web animation", animMaxEvents);
+    cmd.AddValue("rate1", "Total offered load from PC1, before splitting", rate1);
+    cmd.AddValue("rate2", "Total offered load from PC2 (bottom branch)", rate2);
+    cmd.AddValue("meanPacketSize", "Mean exponential UDP payload, bytes", meanPacketSize);
+    cmd.AddValue("ethRate", "PC/access link rate", ethRate);
+    cmd.AddValue("mwRate", "Service/link rate of the two BER links", mwRate);
+    cmd.AddValue("fiberRate", "Rate of transit and NACK cables", fiberRate);
+    cmd.AddValue("serviceRate", "Service rate of the six other queue stages", serviceRate);
+    cmd.AddValue("queueSize", "Device FIFO capacity, packets, e.g. 100p", queueSize);
+    cmd.AddValue("duration", "Simulation duration, seconds", duration);
+    cmd.AddValue("drainTime", "Stop sources this many seconds before simulation end", drainTime);
+    cmd.AddValue("ber", "Default BER for both marked links", berText);
+    cmd.AddValue("topBer", "Override BER on R1 -> R2", topBerText);
+    cmd.AddValue("bottomBer", "Override BER on R5 -> R6", bottomBerText);
+    cmd.AddValue("splitTop", "PC1 fraction entering the top branch", splitTop);
+    cmd.AddValue("splitMiddle", "PC1 fraction entering the middle branch; rest goes bottom", splitMiddle);
+    cmd.AddValue("topToTop", "Fraction of top traffic routed through R3; rest joins R7", topToTop);
+    cmd.AddValue("arq", "Enable NACK loops and actual queued retransmission", arq);
+    cmd.AddValue("maxRetries", "Maximum retransmissions per data packet on a BER link", maxRetries);
+    cmd.AddValue("arqTimeout", "NACK-loss timeout in seconds", arqTimeout);
+    cmd.AddValue("pcap", "Write PCAP traces", pcap);
+    cmd.AddValue("animation", "Write NetAnim XML", animation);
+    cmd.AddValue("nodeScale", "NetAnim icon size multiplier", nodeScale);
+    cmd.AddValue("layoutScale", "NetAnim spacing multiplier between nodes", layoutScale);
+    cmd.AddValue("webAnim", "Write trace JSON/JS", webAnim);
+    cmd.AddValue("animSampleMs", "Snapshot interval in ms", animSampleMs);
+    cmd.AddValue("animWindowStart", "Detailed trace start, seconds", animWindowStart);
+    cmd.AddValue("animWindow", "Detailed trace length, seconds", animWindow);
+    cmd.AddValue("animMaxEvents", "Maximum detailed trace events", animMaxEvents);
     cmd.Parse(argc, argv);
 
-    const double duration = std::stod(durationText);
+    NS_ABORT_MSG_IF(!std::isfinite(nodeScale) || nodeScale <= 0,
+                    "nodeScale must be positive");
+    NS_ABORT_MSG_IF(!std::isfinite(layoutScale) || layoutScale <= 0,
+                    "layoutScale must be positive");
+
     const double ber = std::stod(berText);
-    NS_ABORT_MSG_IF(meanPacketSize < 1.0, "meanPacketSize must be >= 1");
-    // The offered load is split into packets of mean size meanPacketSize:
-    //   lambda [packets/s] = rate [bit/s] / (8 * meanPacketSize)
+    const double topBer = topBerText.empty() ? ber : std::stod(topBerText);
+    const double bottomBer = bottomBerText.empty() ? ber : std::stod(bottomBerText);
+    NS_ABORT_MSG_IF(!std::isfinite(ber) || ber < 0 || ber > 1 ||
+                    !std::isfinite(topBer) || topBer < 0 || topBer > 1 ||
+                    !std::isfinite(bottomBer) || bottomBer < 0 || bottomBer > 1,
+                    "BER must be in [0, 1]");
+    NS_ABORT_MSG_IF(!std::isfinite(meanPacketSize) || meanPacketSize < 1 || meanPacketSize > 10000,
+                    "meanPacketSize must be in [1, 10000] bytes (payload capped at 60000)");
+    NS_ABORT_MSG_IF(!std::isfinite(splitTop) || !std::isfinite(splitMiddle) ||
+                    !std::isfinite(topToTop) || splitTop < 0 || splitMiddle < 0 ||
+                    splitTop + splitMiddle > 1 || topToTop < 0 || topToTop > 1,
+                    "Invalid split probabilities");
+    NS_ABORT_MSG_IF(!std::isfinite(duration) || !std::isfinite(drainTime) ||
+                    duration < 2 || drainTime <= 0 || duration - drainTime <= 1,
+                    "Require duration >= 2 and 0 < drainTime < duration - 1");
+    NS_ABORT_MSG_IF(!std::isfinite(arqTimeout) || arqTimeout <= 0,
+                    "arqTimeout must be positive");
+    NS_ABORT_MSG_IF(queueSize.empty() || queueSize.back() != 'p' || QueueSize(queueSize).GetValue() == 0,
+                    "queueSize must be a positive packet capacity, e.g. 100p");
+    const double splitBottom = 1.0 - splitTop - splitMiddle;
     const double rateBps[3] = {static_cast<double>(DataRate(rate1).GetBitRate()),
-                               static_cast<double>(DataRate(rate2).GetBitRate()),
-                               static_cast<double>(DataRate(rate3).GetBitRate())};
+                               static_cast<double>(DataRate(rate2).GetBitRate()), 0};
     const double lambda1 = rateBps[0] / (8.0 * meanPacketSize);
     const double lambda2 = rateBps[1] / (8.0 * meanPacketSize);
-    const double lambda3 = rateBps[2] / (8.0 * meanPacketSize);
-    NS_ABORT_MSG_IF(lambda1 <= 0.0 || lambda2 <= 0.0 || lambda3 <= 0.0, "rate must be > 0");
-    NS_ABORT_MSG_IF(duration < 2.0, "duration must be at least 2 s");
-
-    const std::string ethDelay = "1ms";
-    const std::string mwDelay = "8ms";
-    const std::string fiberDelay = "3ms";
-    const uint32_t maxPayload = 60000; // truncation of the exponential size (bytes)
-    const double headerBytes = 30.0;   // UDP 8 + IPv4 20 + PPP 2
+    const double lambdas[3] = {lambda1, lambda2, 0};
+    NS_ABORT_MSG_IF(lambda1 <= 0 || lambda2 <= 0, "Source rates must be positive");
+    NS_ABORT_MSG_IF(DataRate(ethRate).GetBitRate() == 0 || DataRate(mwRate).GetBitRate() == 0 ||
+                    DataRate(fiberRate).GetBitRate() == 0 || DataRate(serviceRate).GetBitRate() == 0,
+                    "All link rates must be positive");
+    const double minimumTimeout = (60000.0 + 30.0) * 8 / DataRate(mwRate).GetBitRate()
+                                  + 0.011 + 3 * 42.0 * 8 / DataRate(fiberRate).GetBitRate();
+    NS_ABORT_MSG_IF(arq && arqTimeout <= minimumTimeout,
+                    "arqTimeout must exceed the maximum data-flight and NACK-return time: "
+                        << minimumTimeout << " s");
+    const uint32_t maxPayload = 60000;
+    const double headerBytes = 30.0;
     const double meanFrameBits = 8.0 * (meanPacketSize + headerBytes);
+    const double perMean = PacketErrorFromBer(topBer, meanFrameBits);
+    // No PER reduction or synthetic ARQ delay: actual events determine both.
+    const double residualPer = perMean;
+    const double extraDelay = 0.0;
 
     std::filesystem::create_directories("results");
-    std::filesystem::create_directories("pcap");
 
-    // ---- nodes ------------------------------------------------------------
-    Ptr<Node> pc = CreateObject<Node>();
-    Ptr<Node> server = CreateObject<Node>();
-    Ptr<Node> n1r1 = CreateObject<Node>(); // branch 1, router 1
-    Ptr<Node> n2r1 = CreateObject<Node>(); // branch 2, router 1
-    Ptr<Node> n2r2 = CreateObject<Node>(); // branch 2, router 2
-    Ptr<Node> n2r3 = CreateObject<Node>(); // branch 2, router 3
-    Ptr<Node> n3r1 = CreateObject<Node>(); // branch 3, router 1
-    Ptr<Node> n3r2 = CreateObject<Node>(); // branch 3, router 2
-
+    struct Placed
+    {
+        Ptr<Node> node;
+        const char* label;
+        double x;
+        double y;
+        int kind; // 0 queue, 1 PC, 2 server, 3 cable bend/junction (no service stage)
+    };
+    std::vector<Placed> placed;
     NodeContainer all;
-    all.Add(pc);
-    all.Add(n1r1);
-    all.Add(n2r1);
-    all.Add(n2r2);
-    all.Add(n2r3);
-    all.Add(n3r1);
-    all.Add(n3r2);
-    all.Add(server);
+    auto node = [&](const char* label, double x, double y, int kind = 3) {
+        auto n = CreateObject<Node>();
+        all.Add(n);
+        placed.push_back({n, label, x, y, kind});
+        return n;
+    };
+    // The positions follow the user's drawing; bend nodes route cables only.
+    auto pc1 = node("PC1", 0, 2, 1);
+    auto pc2 = node("PC2", 0, 8, 1);
+    auto top1 = node("R1", 3, 2, 0);
+    auto top2 = node("R2", 9, 2, 0);
+    auto top3 = node("R3", 14, 2, 0);
+    auto middle = node("R4", 5, 5, 0);
+    auto bottom1 = node("R5", 3, 8, 0);
+    auto bottom2 = node("R6", 9, 8, 0);
+    auto bottom3 = node("R7", 14, 8, 0);
+    auto finalQueue = node("R8", 18, 8, 0);
+    auto server = node("Server", 22, 8, 2);
+    auto split = node("", 1, 2);
+    auto midSplit = node("", 1, 5);
+    auto lowSplit = node("", 1, 8);
+    auto midBend = node("", 7, 5);
+    auto midJoin = node("", 7, 8);
+    auto topExit = node("", 11, 2);
+    auto bottomExit = node("", 11, 8);
+    auto finalBend = node("", 18, 2);
+    auto topNackRight = node("", 9, 0);
+    auto topNackLeft = node("", 3, 0);
+    auto bottomNackRight = node("", 9, 10);
+    auto bottomNackLeft = node("", 3, 10);
+    NodeContainer sources(pc1, pc2);
 
     InternetStackHelper internet;
     internet.Install(all);
+    std::vector<LinkInfo> allLinks;
+    auto link = [&](Ptr<Node> a, Ptr<Node> b, const std::string& name,
+                    const std::string& type = "TRANSIT",
+                    const std::string& rate = "", const std::string& delay = "1ms") {
+        auto l = MakeLink(a, b, name, type, rate.empty() ? fiberRate : rate,
+                          delay, queueSize, pcap);
+        allLinks.push_back(l);
+        return l;
+    };
+    const auto pc1In = link(pc1, split, "pc1_input", "ETH", ethRate);
+    const auto pc2In = link(pc2, lowSplit, "pc2_input", "ETH", ethRate);
+    const auto splitTopLink = link(split, top1, "pc1_top");
+    const auto splitMidLink = link(split, midSplit, "pc1_mid_split");
+    const auto splitLowLink = link(midSplit, lowSplit, "pc1_bottom_split");
+    const auto midIn = link(midSplit, middle, "middle_input");
+    const auto lowIn = link(lowSplit, bottom1, "bottom_input");
+    const auto topLoss = link(top1, top2, "top_BER", "MW", mwRate, "8ms");
+    const auto topService = link(top2, topExit, "top2_service", "SERVICE", serviceRate);
+    const auto topOut = link(topExit, top3, "top3_input");
+    const auto cross = link(topExit, bottomExit, "top_to_bottom");
+    const auto top3Service = link(top3, finalBend, "top3_service", "SERVICE", serviceRate);
+    const auto topFinal = link(finalBend, finalQueue, "top_final_input");
+    const auto midService = link(middle, midBend, "middle_service", "SERVICE", serviceRate);
+    const auto midDown = link(midBend, midJoin, "middle_down");
+    const auto midOut = link(midJoin, bottom2, "middle_to_bottom2");
+    const auto bottomLoss = link(bottom1, bottom2, "bottom_BER", "MW", mwRate, "8ms");
+    const auto bottomService = link(bottom2, bottomExit, "bottom2_service", "SERVICE", serviceRate);
+    const auto bottomOut = link(bottomExit, bottom3, "bottom3_input");
+    const auto bottom3Service = link(bottom3, finalQueue, "bottom3_service", "SERVICE", serviceRate);
+    const auto finalService = link(finalQueue, server, "final_service", "SERVICE", serviceRate);
+    const std::vector<LinkInfo> topFeedback = {
+        link(top2, topNackRight, "top_nack_up", "NACK"),
+        link(topNackRight, topNackLeft, "top_nack_return", "NACK"),
+        link(topNackLeft, top1, "top_nack_sender", "NACK")};
+    const std::vector<LinkInfo> bottomFeedback = {
+        link(bottom2, bottomNackRight, "bottom_nack_down", "NACK"),
+        link(bottomNackRight, bottomNackLeft, "bottom_nack_return", "NACK"),
+        link(bottomNackLeft, bottom1, "bottom_nack_sender", "NACK")};
 
-    // ---- links ------------------------------------------------------------
-    // Branch 1
-    LinkInfo pcN1R1 = MakeLink(pc, n1r1, "b1_pc_r1_eth", "ETH", ethRate, ethDelay, queueSize, pcap);
-    LinkInfo n1R1N2R2 =
-        MakeLink(n1r1, n2r2, "b1_r1_b2r2_microwave", "MW", mwRate, mwDelay, queueSize, pcap);
-    // Branch 2
-    LinkInfo pcN2R1 = MakeLink(pc, n2r1, "b2_pc_r1_eth", "ETH", ethRate, ethDelay, queueSize, pcap);
-    LinkInfo n2R1N2R2 =
-        MakeLink(n2r1, n2r2, "b2_r1_r2_fiber", "FIBER", fiberRate, fiberDelay, queueSize, pcap);
-    LinkInfo n2R2N2R3 =
-        MakeLink(n2r2, n2r3, "b2_r2_r3_microwave_LOSSY", "MW", mwRate, mwDelay, queueSize, pcap);
-    LinkInfo n2R3Srv =
-        MakeLink(n2r3, server, "b2_r3_server_fiber", "FIBER", fiberRate, fiberDelay, queueSize, pcap);
-    // Branch 3
-    LinkInfo pcN3R1 = MakeLink(pc, n3r1, "b3_pc_r1_eth", "ETH", ethRate, ethDelay, queueSize, pcap);
-    LinkInfo n3R1N3R2 =
-        MakeLink(n3r1, n3r2, "b3_r1_r2_fiber", "FIBER", fiberRate, fiberDelay, queueSize, pcap);
-    LinkInfo n3R2N2R3 =
-        MakeLink(n3r2, n2r3, "b3_r2_b2r3_microwave", "MW", mwRate, mwDelay, queueSize, pcap);
-
-    const std::vector<LinkInfo> path1 = {pcN1R1, n1R1N2R2, n2R2N2R3, n2R3Srv};
-    const std::vector<LinkInfo> path2 = {pcN2R1, n2R1N2R2, n2R2N2R3, n2R3Srv};
-    const std::vector<LinkInfo> path3 = {pcN3R1, n3R1N3R2, n3R2N2R3, n2R3Srv};
-    const std::vector<LinkInfo> allLinks = {pcN1R1, n1R1N2R2, pcN2R1, n2R1N2R2, n2R2N2R3,
-                                            n2R3Srv, pcN3R1, n3R1N3R2, n3R2N2R3};
-
-    // ---- one destination address per branch (aliases on the server) --------
-    // All three branches end on the same Br2-R3 -> Server link, so the server gets
-    // three addresses on that interface; the PC picks the branch by destination IP.
-    const Ipv4Address destinations[3] = {Ipv4Address("10.200.0.1"),
-                                         Ipv4Address("10.200.0.2"),
-                                         Ipv4Address("10.200.0.3")};
+    // Remove default root queue discs: each depicted stage has a single
+    // finite DropTail device queue, rather than a hidden second FIFO.
+    TrafficControlHelper trafficControl;
+    for (const auto& l : allLinks)
     {
-        Ptr<Ipv4> srvIpv4 = server->GetObject<Ipv4>();
-        const int32_t srvIf = srvIpv4->GetInterfaceForDevice(n2R3Srv.devices.Get(1));
-        NS_ABORT_MSG_IF(srvIf < 0, "Server interface not found");
-        for (const Ipv4Address& d : destinations)
+        for (uint32_t i = 0; i < l.devices.GetN(); ++i)
         {
-            srvIpv4->AddAddress(static_cast<uint32_t>(srvIf),
-                                Ipv4InterfaceAddress(d, Ipv4Mask("255.255.255.255")));
-        }
-    }
-    InstallPathRoutes(path1, destinations[0]);
-    InstallPathRoutes(path2, destinations[1]);
-    InstallPathRoutes(path3, destinations[2]);
-
-    // ---- errors: ONLY on Br2-R2 -> Br2-R3 ---------------------------------
-    const double perMean = PacketErrorFromBer(ber, meanFrameBits);
-    double lossyLinkBer = ber;
-    double residualPer = perMean;
-    double extraDelay = 0.0;
-    if (arq)
-    {
-        // Approximation: residual PER = PER^(maxRetries+1); expected retry time is
-        // added to the link propagation delay (one retry = one round trip).
-        residualPer = std::pow(perMean, static_cast<double>(maxRetries + 1));
-        lossyLinkBer = BerFromPacketError(residualPer, meanFrameBits);
-
-        double expectedRetries = 0.0;
-        if (perMean >= 1.0)
-        {
-            expectedRetries = static_cast<double>(maxRetries);
-        }
-        else if (perMean > 0.0)
-        {
-            for (uint32_t k = 1; k <= maxRetries; ++k)
+            auto device = l.devices.Get(i);
+            auto tc = device->GetNode()->GetObject<TrafficControlLayer>();
+            if (tc && tc->GetRootQueueDiscOnDevice(device))
             {
-                expectedRetries += std::pow(perMean, static_cast<double>(k));
+                trafficControl.Uninstall(device);
             }
         }
-        extraDelay = expectedRetries * 2.0 * n2R2N2R3.delaySeconds;
-        Ptr<PointToPointChannel> channel =
-            DynamicCast<PointToPointChannel>(n2R2N2R3.devices.Get(0)->GetChannel());
-        channel->SetAttribute("Delay", TimeValue(Seconds(n2R2N2R3.delaySeconds + extraDelay)));
     }
-    InstallBitErrorModel(n2R2N2R3, lossyLinkBer);
-
-    // ---- applications -----------------------------------------------------
-    const uint16_t ports[3] = {9001, 9002, 9003};
-    for (uint16_t port : ports)
+    const Ipv4Address destinations[4] = {Ipv4Address("10.200.0.1"),
+                                         Ipv4Address("10.200.0.2"),
+                                         Ipv4Address("10.200.0.3"),
+                                         Ipv4Address("10.200.0.4")};
+    auto serverIp = server->GetObject<Ipv4>();
+    const auto serverIf = serverIp->GetInterfaceForDevice(finalService.devices.Get(1));
+    for (auto destination : destinations)
     {
-        PacketSinkHelper sink("ns3::UdpSocketFactory",
-                              InetSocketAddress(Ipv4Address::GetAny(), port));
-        ApplicationContainer sinkApp = sink.Install(server);
-        sinkApp.Start(Seconds(0.0));
-        sinkApp.Stop(Seconds(duration));
+        serverIp->AddAddress(serverIf, Ipv4InterfaceAddress(destination, Ipv4Mask("255.255.255.255")));
     }
-
-    const double lambdas[3] = {lambda1, lambda2, lambda3};
-    for (uint32_t i = 0; i < 3; ++i)
+    const std::vector<LinkInfo> pathTop = {pc1In, splitTopLink, topLoss, topService,
+                                          topOut, top3Service, topFinal, finalService};
+    const std::vector<LinkInfo> pathCross = {pc1In, splitTopLink, topLoss, topService,
+                                            cross, bottomOut, bottom3Service, finalService};
+    const std::vector<LinkInfo> pathMiddle = {pc1In, splitMidLink, midIn, midService,
+                                             midDown, midOut, bottomService, bottomOut,
+                                             bottom3Service, finalService};
+    const std::vector<LinkInfo> pathBottom = {pc1In, splitMidLink, splitLowLink, lowIn,
+                                             bottomLoss, bottomService, bottomOut,
+                                             bottom3Service, finalService};
+    const std::vector<LinkInfo> pathPc2 = {pc2In, lowIn, bottomLoss, bottomService,
+                                          bottomOut, bottom3Service, finalService};
+    InstallPathRoutes(pathTop, destinations[0]);
+    InstallPathRoutes(pathCross, destinations[1]);
+    InstallPathRoutes(pathMiddle, destinations[2]);
+    InstallPathRoutes(pathBottom, destinations[3]);
+    InstallPathRoutes({pc2In}, destinations[3]);
+    // Destination aliases preselect independent branch choices at source.
+    // This avoids IP routing loops and keeps each packet on its chosen path
+    // through retries; it does not duplicate a PC1 packet into three branches.
+    InstallBitErrorModel(topLoss, topBer);
+    InstallBitErrorModel(bottomLoss, bottomBer);
+    const auto topNackDestination = topFeedback.back().interfaces.GetAddress(1);
+    const auto bottomNackDestination = bottomFeedback.back().interfaces.GetAddress(1);
+    InstallPathRoutes(topFeedback, topNackDestination);
+    InstallPathRoutes(bottomFeedback, bottomNackDestination);
+    LinkArq topArq, bottomArq;
+    if (arq)
     {
-        Ptr<PoissonUdpSource> app = CreateObject<PoissonUdpSource>();
-        app->Setup(InetSocketAddress(destinations[i], ports[i]),
-                   lambdas[i],
-                   meanPacketSize,
-                   maxPayload,
-                   static_cast<uint8_t>(i + 1));
-        pc->AddApplication(app);
-        app->SetStartTime(Seconds(1.0));
-        app->SetStopTime(Seconds(duration - 0.1));
+        topArq.Setup(topLoss, topNackDestination, 9101, maxRetries, arqTimeout);
+        bottomArq.Setup(bottomLoss, bottomNackDestination, 9102, maxRetries, arqTimeout);
     }
 
-    // ---- Trace-based AnimRecorder -----------------------------------------
+    const uint16_t dataPort = 9000;
+    PacketSinkHelper sink("ns3::UdpSocketFactory", InetSocketAddress(Ipv4Address::GetAny(), dataPort));
+    auto sinkApp = sink.Install(server);
+    sinkApp.Start(Seconds(0));
+    sinkApp.Stop(Seconds(duration));
+    std::vector<Address> pc1Peers;
+    for (auto destination : destinations)
+    {
+        pc1Peers.push_back(InetSocketAddress(destination, dataPort));
+    }
+    auto source1 = CreateObject<PoissonUdpSource>();
+    source1->Setup(pc1Peers, {splitTop * topToTop, splitTop * (1 - topToTop),
+                              splitMiddle, splitBottom}, lambda1, meanPacketSize, maxPayload, 1);
+    auto source2 = CreateObject<PoissonUdpSource>();
+    source2->Setup({InetSocketAddress(destinations[3], dataPort)}, {1.0},
+                    lambda2, meanPacketSize, maxPayload, 2);
+    pc1->AddApplication(source1);
+    pc2->AddApplication(source2);
+    for (auto app : {source1, source2})
+    {
+        app->SetStartTime(Seconds(1));
+        app->SetStopTime(Seconds(duration - drainTime));
+    }
+
     std::vector<double> effectiveDelaysSec;
-    effectiveDelaysSec.reserve(allLinks.size());
-    for (size_t i = 0; i < allLinks.size(); ++i)
+    for (const auto& l : allLinks)
     {
-        double d = allLinks[i].delaySeconds;
-        if (i == 4 && arq) // n2R2N2R3
-        {
-            d += extraDelay;
-        }
-        effectiveDelaysSec.push_back(d);
+        effectiveDelaysSec.push_back(l.delaySeconds);
     }
-
     AnimRecorder recorder;
     recorder.captureEvents = webAnim;
     recorder.sampleMs = std::max(5.0, animSampleMs);
@@ -802,41 +1077,11 @@ main(int argc, char* argv[])
     recorder.winEndSec = std::clamp(animWindowStart + std::max(0.05, animWindow), 0.0, duration);
     recorder.durationSec = duration;
     recorder.maxEvents = animMaxEvents;
-    if (webAnim || animation)
-    {
-        recorder.Attach(allLinks, effectiveDelaysSec, pc, server);
-    }
+    recorder.Attach(allLinks, effectiveDelaysSec, sources, server);
     if (webAnim)
     {
-        Simulator::Schedule(Seconds(0.0), &AnimRecorder::SampleNow, &recorder);
+        Simulator::Schedule(Seconds(0), &AnimRecorder::SampleNow, &recorder);
     }
-
-    // ---- NetAnim ----------------------------------------------------------
-    // Every link is exactly horizontal or vertical (grid units, 1 unit = S pixels):
-    //
-    //   Br3-R1 (3,2) ------------------------------------ Br3-R2 (24,2)
-    //      |                                                  |
-    //     PC (3,8) ------ Br1-R1 (12,8)                       |
-    //      |                  |                                |
-    //   Br2-R1 (3,14) --- Br2-R2 (12,14) -------------- Br2-R3 (24,14) ---- Server (34,14)
-    struct Placed
-    {
-        Ptr<Node> node;
-        const char* label;
-        double x;
-        double y;
-        int kind; // 0 = router (queue), 1 = PC, 2 = server
-    };
-    const Placed placed[8] = {
-        {pc, "PC", 3.0, 8.0, 1},
-        {n1r1, "Br1-R1", 12.0, 8.0, 0},
-        {n2r1, "Br2-R1", 3.0, 14.0, 0},
-        {n2r2, "Br2-R2", 12.0, 14.0, 0},
-        {n2r3, "Br2-R3", 24.0, 14.0, 0},
-        {n3r1, "Br3-R1", 3.0, 2.0, 0},
-        {n3r2, "Br3-R2", 24.0, 2.0, 0},
-        {server, "Server", 34.0, 14.0, 2},
-    };
 
     std::unique_ptr<AnimationInterface> anim;
     bool haveIcons = false;
@@ -847,7 +1092,7 @@ main(int argc, char* argv[])
 
     if (animation)
     {
-        const double S = 35.0; // grid unit -> NetAnim coordinates
+        const double S = 35.0 * layoutScale; // spacing independent of icon size
         for (const Placed& p : placed)
         {
             AnimationInterface::SetConstantPosition(p.node, p.x * S, p.y * S);
@@ -883,22 +1128,28 @@ main(int argc, char* argv[])
         for (const Placed& p : placed)
         {
             anim->UpdateNodeDescription(p.node, p.label);
+            if (p.kind == 3)
+            {
+                anim->UpdateNodeSize(p.node, 3, 3);
+                anim->UpdateNodeColor(p.node, 100, 116, 139);
+                continue;
+            }
             if (haveIcons)
             {
                 anim->UpdateNodeImage(p.node->GetId(),
                                       p.kind == 0 ? queueRes : (p.kind == 1 ? pcRes : serverRes));
                 if (p.kind == 0)
                 {
-                    anim->UpdateNodeSize(p.node, 84, 34);
+                    anim->UpdateNodeSize(p.node, 84 * nodeScale, 34 * nodeScale);
                 }
                 else
                 {
-                    anim->UpdateNodeSize(p.node, 52, 52);
+                    anim->UpdateNodeSize(p.node, 52 * nodeScale, 52 * nodeScale);
                 }
             }
             else
             {
-                anim->UpdateNodeSize(p.node, 22, 22);
+                anim->UpdateNodeSize(p.node, 22 * nodeScale, 22 * nodeScale);
                 if (p.kind == 0)
                 {
                     anim->UpdateNodeColor(p.node, 0, 100, 255);
@@ -916,7 +1167,22 @@ main(int argc, char* argv[])
 
         for (const LinkInfo& l : allLinks)
         {
-            anim->UpdateLinkDescription(l.a, l.b, l.type + " " + l.dataRate + "/" + l.delay);
+            std::string label;
+            if (l.type == "MW")
+            {
+                std::ostringstream description;
+                description << l.dataRate << " BER=" << (l.name == "top_BER" ? topBer : bottomBer);
+                label = description.str();
+            }
+            else if (l.type == "SERVICE")
+            {
+                label = l.dataRate;
+            }
+            else if (l.name.find("nack_return") != std::string::npos)
+            {
+                label = "NACK / ARQ";
+            }
+            anim->UpdateLinkDescription(l.a, l.b, label);
         }
 
         qCounterId = anim->AddNodeCounter("QueuePackets", AnimationInterface::UINT32_COUNTER);
@@ -974,158 +1240,118 @@ main(int argc, char* argv[])
     FlowMonitorHelper flowHelper;
     Ptr<FlowMonitor> monitor = flowHelper.InstallAll();
 
-    std::cout << "\n=== Simulation configuration ===\n"
-              << "Offered : " << rate1 << ", " << rate2 << ", " << rate3
-              << " (branch 1, 2, 3) split into packets of mean " << meanPacketSize << " B\n"
-              << "Arrivals: Poisson, lambda = " << lambda1 << ", " << lambda2 << ", " << lambda3
-              << " packets/s\n"
-              << "Service : exponential packet size, mean payload = " << meanPacketSize
-              << " bytes (+" << headerBytes << " B headers)\n"
-              << "Links   : ETH " << ethRate << ", MW " << mwRate << ", FIBER " << fiberRate
-              << ", queue = " << queueSize << ", duration = " << duration << " s\n"
-              << "Errors  : only on Br2-R2 -> Br2-R3, BER = " << ber
-              << ", mean PER = " << perMean << "\n";
-    if (arq)
-    {
-        std::cout << "ARQ approx: maxRetries = " << maxRetries << ", residual PER = " << residualPer
-                  << ", equivalent BER = " << lossyLinkBer
-                  << ", added one-way delay = " << extraDelay * 1000.0 << " ms\n";
-    }
-
-    // M/M/1 reference values for the three microwave (20 Mbps) queues.
-    auto theory = [&](const std::string& name, const std::string& rate, double lambda) {
-        const double mu = static_cast<double>(DataRate(rate).GetBitRate()) / meanFrameBits;
-        const double rho = lambda / mu;
-        std::cout << "  " << std::setw(22) << std::left << name << std::right
-                  << " lambda=" << std::setw(7) << lambda << "  mu=" << std::setw(8) << mu
-                  << "  rho=" << std::setw(6) << rho;
-        if (rho < 1.0)
-        {
-            std::cout << "  W=1/(mu-lambda)=" << 1000.0 / (mu - lambda) << " ms";
-        }
-        else
-        {
-            std::cout << "  (rho >= 1: overloaded, queue will fill and drop)";
-        }
-        std::cout << "\n";
-    };
-    std::cout << "M/M/1 reference (queueing + service time per queue):\n";
-    theory("Br1-R1 -> Br2-R2 (MW)", mwRate, lambda1);
-    theory("Br2-R2 -> Br2-R3 (MW)", mwRate, lambda1 + lambda2);
-    theory("Br3-R2 -> Br2-R3 (MW)", mwRate, lambda3);
-    for (uint32_t i = 0; i < 3; ++i)
-    {
-        if (rateBps[i] > static_cast<double>(DataRate(ethRate).GetBitRate()))
-        {
-            std::cout << "WARNING: branch " << i + 1 << " offers more than the " << ethRate
-                      << " Ethernet link can carry, expect heavy drops at the PC.\n";
-        }
-    }
+    std::cout << "\n=== Two-source queue network ===\n"
+              << "PC1=" << rate1 << ", PC2=" << rate2 << "; Poisson lambda="
+              << lambda1 << ", " << lambda2 << " packets/s\n"
+              << "PC1 split top/middle/bottom=" << splitTop << "/" << splitMiddle << "/"
+              << splitBottom << "; top exit to R3=" << topToTop << "\n"
+              << "BER top=" << topBer << ", bottom=" << bottomBer << "; ARQ=" << arq
+              << ", maxRetries=" << maxRetries << "; queue=" << queueSize << "\n"
+              << "Eight FIFO stages; finite/truncated exponential packet sizes.\n"
+              << "M/M/1 is only an approximation: service sizes are correlated across hops,"
+                 " with retries and finite queues.\n";
 
     Simulator::Stop(Seconds(duration));
     Simulator::Run();
 
-    monitor->CheckForLostPackets();
-    Ptr<Ipv4FlowClassifier> classifier =
-        DynamicCast<Ipv4FlowClassifier>(flowHelper.GetClassifier());
-
-    std::ofstream csv("results/flow-results.csv");
-    csv << "flowId,branch,source,destination,txPackets,rxPackets,lostPackets,"
-           "lossPercent,measuredLambdaPps,throughputMbps,meanDelayMs\n";
-
-    const double activeTime = (duration - 0.1) - 1.0;
+    monitor->CheckForLostPackets(Seconds(0));
+    auto classifier = DynamicCast<Ipv4FlowClassifier>(flowHelper.GetClassifier());
+    const double activeTime = duration - drainTime - 1.0;
+    const double measurementTime = duration - 1.0; // includes source-drain interval
     auto stats = monitor->GetFlowStats();
+    struct SummaryRow
+    {
+        uint32_t branch;
+        uint64_t txPackets{0}, rxPackets{0}, lostPackets{0}, rxBytes{0};
+        double lossPercent{0}, measuredLambdaPps{0}, throughputMbps{0}, meanDelayMs{0};
+        double delaySeconds{0};
+    };
+    std::vector<SummaryRow> summaryRows(2);
+    summaryRows[0].branch = 1;
+    summaryRows[1].branch = 2;
+    auto sourceId = [&](const Ipv4FlowClassifier::FiveTuple& tuple) -> uint32_t {
+        if (tuple.protocol != 17 || tuple.destinationPort != dataPort)
+        {
+            return 0; // never mix NACK traffic into end-to-end data results
+        }
+        if (tuple.sourceAddress == pc1In.interfaces.GetAddress(0)) return 1;
+        if (tuple.sourceAddress == pc2In.interfaces.GetAddress(0)) return 2;
+        return 0;
+    };
+    std::ofstream csv("results/flow-results.csv");
+    csv << "flowId,sourceId,source,destination,txPackets,rxPackets,lostPackets,"
+           "lossPercent,measuredLambdaPps,throughputMbps,meanDelayMs\n";
     for (const auto& item : stats)
     {
-        Ipv4FlowClassifier::FiveTuple tuple = classifier->FindFlow(item.first);
+        const auto tuple = classifier->FindFlow(item.first);
+        const auto source = sourceId(tuple);
+        if (!source) continue;
         const auto& s = item.second;
-
-        std::string branch = "?";
-        for (uint32_t i = 0; i < 3; ++i)
-        {
-            if (tuple.destinationAddress == destinations[i])
-            {
-                branch = std::to_string(i + 1);
-            }
-        }
-
-        const double loss = s.txPackets ? 100.0 * s.lostPackets / s.txPackets : 0.0;
-        const double measuredLambda = static_cast<double>(s.txPackets) / activeTime;
-        const double throughput =
-            (s.timeLastRxPacket > s.timeFirstTxPacket)
-                ? (s.rxBytes * 8.0 /
-                   (s.timeLastRxPacket.GetSeconds() - s.timeFirstTxPacket.GetSeconds()) / 1e6)
-                : 0.0;
-        const double meanDelay =
-            s.rxPackets ? 1000.0 * s.delaySum.GetSeconds() / s.rxPackets : 0.0;
-
-        csv << item.first << "," << branch << "," << tuple.sourceAddress << ","
+        const auto lost = s.txPackets - s.rxPackets;
+        const double loss = s.txPackets ? 100.0 * lost / s.txPackets : 0;
+        const double delay = s.rxPackets ? 1000.0 * s.delaySum.GetSeconds() / s.rxPackets : 0;
+        csv << item.first << "," << source << "," << tuple.sourceAddress << ","
             << tuple.destinationAddress << "," << s.txPackets << "," << s.rxPackets << ","
-            << s.lostPackets << "," << std::fixed << std::setprecision(4) << loss << ","
-            << measuredLambda << "," << throughput << "," << meanDelay << "\n";
-
-        std::cout << "Flow " << item.first << " (branch " << branch << ", " << tuple.sourceAddress
-                  << " -> " << tuple.destinationAddress << "): TX=" << s.txPackets
-                  << ", RX=" << s.rxPackets << ", lost=" << s.lostPackets << ", loss=" << loss
-                  << "%, measured lambda=" << measuredLambda << " pkt/s, throughput=" << throughput
-                  << " Mbps, mean delay=" << meanDelay << " ms\n";
+            << lost << "," << loss << "," << s.txPackets / activeTime << ","
+            << s.rxBytes * 8.0 / measurementTime / 1e6 << "," << delay << "\n";
+        auto& row = summaryRows[source - 1];
+        row.txPackets += s.txPackets;
+        row.rxPackets += s.rxPackets;
+        row.rxBytes += s.rxBytes;
+        row.delaySeconds += s.delaySum.GetSeconds();
     }
     csv.close();
-
+    std::ofstream sourceCsv("results/source-results.csv");
+    sourceCsv << "sourceId,txPackets,rxPackets,lostPackets,lossPercent,measuredLambdaPps,throughputMbps,meanDelayMs\n";
+    for (auto& row : summaryRows)
+    {
+        row.lostPackets = row.txPackets - row.rxPackets;
+        row.lossPercent = row.txPackets ? 100.0 * row.lostPackets / row.txPackets : 0;
+        row.measuredLambdaPps = row.txPackets / activeTime;
+        row.throughputMbps = row.rxBytes * 8.0 / measurementTime / 1e6;
+        row.meanDelayMs = row.rxPackets ? 1000.0 * row.delaySeconds / row.rxPackets : 0;
+        sourceCsv << row.branch << "," << row.txPackets << "," << row.rxPackets << ","
+                  << row.lostPackets << "," << row.lossPercent << "," << row.measuredLambdaPps
+                  << "," << row.throughputMbps << "," << row.meanDelayMs << "\n";
+        std::cout << "PC" << row.branch << ": TX=" << row.txPackets << ", RX=" << row.rxPackets
+                  << ", undelivered=" << row.lostPackets << ", delay=" << row.meanDelayMs << " ms\n";
+    }
+    sourceCsv.close();
+    std::ofstream linkCsv("results/link-results.csv");
+    linkCsv << "link,type,from,to,txPackets,rxPackets,queueDrops,berDrops\n";
+    for (size_t i = 0; i < allLinks.size(); ++i)
+    {
+        const auto& l = allLinks[i];
+        const auto& h = recorder.hooks[i];
+        linkCsv << l.name << "," << l.type << "," << l.a->GetId() << "," << l.b->GetId()
+                << "," << h->txPkts << "," << h->rxPkts << "," << h->qDropPkts
+                << "," << h->berDropPkts << "\n";
+    }
+    linkCsv.close();
+    std::ofstream arqCsv("results/arq-results.csv");
+    arqCsv << "link,ber,errors,nackSent,nackReceived,retries,exhausted,timeoutRetries\n";
+    auto reportArq = [&](const char* name, double errorRate, const LinkArq& control) {
+        uint64_t errors = 0;
+        for (size_t i = 0; i < allLinks.size(); ++i)
+        {
+            if (allLinks[i].name == std::string(name) + "_BER")
+            {
+                errors = recorder.hooks[i]->berDropPkts;
+            }
+        }
+        arqCsv << name << "," << errorRate << "," << errors << "," << control.nackSent
+               << "," << control.nackReceived << "," << control.retries << "," << control.exhausted
+               << "," << control.timeoutRetries << "\n";
+        std::cout << name << ": BER errors=" << errors << ", retries=" << control.retries
+                  << ", exhausted=" << control.exhausted << "\n";
+    };
+    reportArq("top", topBer, topArq);
+    reportArq("bottom", bottomBer, bottomArq);
+    arqCsv.close();
     monitor->SerializeToXmlFile("results/flowmon.xml", true, true);
 
     if (webAnim)
     {
-        struct SummaryRow
-        {
-            uint32_t branch;
-            uint64_t txPackets;
-            uint64_t rxPackets;
-            uint64_t lostPackets;
-            double lossPercent;
-            double measuredLambdaPps;
-            double throughputMbps;
-            double meanDelayMs;
-        };
-        std::vector<SummaryRow> summaryRows;
-        for (const auto& item : stats)
-        {
-            Ipv4FlowClassifier::FiveTuple tuple = classifier->FindFlow(item.first);
-            const auto& s = item.second;
-            uint32_t branchNum = 0;
-            for (uint32_t i = 0; i < 3; ++i)
-            {
-                if (tuple.destinationAddress == destinations[i])
-                {
-                    branchNum = i + 1;
-                }
-            }
-            if (branchNum == 0)
-            {
-                continue;
-            }
-            const double loss = s.txPackets ? 100.0 * s.lostPackets / s.txPackets : 0.0;
-            const double measuredLambda = static_cast<double>(s.txPackets) / activeTime;
-            const double throughput =
-                (s.timeLastRxPacket > s.timeFirstTxPacket)
-                    ? (s.rxBytes * 8.0 /
-                       (s.timeLastRxPacket.GetSeconds() - s.timeFirstTxPacket.GetSeconds()) / 1e6)
-                    : 0.0;
-            const double meanDelay =
-                s.rxPackets ? 1000.0 * s.delaySum.GetSeconds() / s.rxPackets : 0.0;
-            summaryRows.push_back({branchNum,
-                                   s.txPackets,
-                                   s.rxPackets,
-                                   s.lostPackets,
-                                   loss,
-                                   measuredLambda,
-                                   throughput,
-                                   meanDelay});
-        }
-        std::sort(summaryRows.begin(),
-                  summaryRows.end(),
-                  [](const SummaryRow& a, const SummaryRow& b) { return a.branch < b.branch; });
-
         std::sort(recorder.events.begin(),
                   recorder.events.end(),
                   [](const AnimRecorder::PacketEvent& a, const AnimRecorder::PacketEvent& b) {
@@ -1133,7 +1359,7 @@ main(int argc, char* argv[])
                   });
 
         std::unordered_map<uint32_t, size_t> nodeIdToPlacedIdx;
-        for (size_t i = 0; i < 8; ++i)
+        for (size_t i = 0; i < placed.size(); ++i)
         {
             nodeIdToPlacedIdx[placed[i].node->GetId()] = i;
         }
@@ -1143,6 +1369,13 @@ main(int argc, char* argv[])
         js << std::fixed << std::setprecision(4);
         js << "{\n";
         js << "  \"meta\": {"
+           << "\"topology\": \"two-source-ber-arq\", "
+           << "\"topBer\": " << std::scientific << topBer << ", "
+           << "\"bottomBer\": " << bottomBer << std::fixed << ", "
+           << "\"splitTop\": " << splitTop << ", "
+           << "\"splitMiddle\": " << splitMiddle << ", "
+           << "\"topToTop\": " << topToTop << ", "
+           << "\"serviceRate\": \"" << JsonEscape(serviceRate) << "\", "
            << "\"duration\": " << duration << ", "
            << "\"rate1\": \"" << JsonEscape(rate1) << "\", "
            << "\"rate2\": \"" << JsonEscape(rate2) << "\", "
@@ -1166,12 +1399,12 @@ main(int argc, char* argv[])
            << "\"animSampleMs\": " << recorder.sampleMs << "},\n";
 
         js << "  \"nodes\": [\n";
-        for (size_t i = 0; i < 8; ++i)
+        for (size_t i = 0; i < placed.size(); ++i)
         {
             js << "    {\"id\": " << i << ", \"ns3Id\": " << placed[i].node->GetId()
                << ", \"name\": \"" << JsonEscape(placed[i].label) << "\", \"x\": " << placed[i].x
                << ", \"y\": " << placed[i].y << ", \"kind\": " << placed[i].kind << "}"
-               << (i + 1 < 8 ? "," : "") << "\n";
+               << (i + 1 < placed.size() ? "," : "") << "\n";
         }
         js << "  ],\n";
 
@@ -1189,56 +1422,42 @@ main(int argc, char* argv[])
                << std::setprecision(4) << ", "
                << "\"delayMs\": " << (l.delaySeconds * 1000.0) << ", "
                << "\"effectiveDelayMs\": " << (effectiveDelaysSec[i] * 1000.0) << ", "
-               << "\"lossy\": " << (i == 4 ? "true" : "false") << "}"
+               << "\"lossy\": " << (l.type == "MW" ? "true" : "false") << "}"
                << (i + 1 < allLinks.size() ? "," : "") << "\n";
         }
         js << "  ],\n";
 
-        const std::string branchRates[3] = {rate1, rate2, rate3};
-        const std::vector<int> branchLinks[3] = {{0, 1, 4, 5}, {2, 3, 4, 5}, {6, 7, 8, 5}};
-        js << "  \"branches\": [\n";
-        for (int b = 0; b < 3; ++b)
+        const std::string branchRates[2] = {rate1, rate2};
+        std::vector<int> branchLinks[2];
+        for (size_t i = 0; i < allLinks.size(); ++i)
         {
-            js << "    {\"id\": " << (b + 1) << ", \"name\": \"Nhánh " << (b + 1) << "\", "
-               << "\"dstIp\": \"" << destinations[b] << "\", "
-               << "\"rate\": \"" << JsonEscape(branchRates[b]) << "\", "
-               << "\"lambda\": " << lambdas[b] << ", \"links\": [";
+            // All data branches are available to PC1; PC2 uses the lower path.
+            const auto& l = allLinks[i];
+            if (l.name != "pc2_input") branchLinks[0].push_back(i);
+            for (const auto& p : pathPc2)
+            {
+                if (p.name == l.name) branchLinks[1].push_back(i);
+            }
+            for (const auto& p : bottomFeedback)
+            {
+                if (p.name == l.name) branchLinks[1].push_back(i);
+            }
+        }
+        js << "  \"branches\": [\n";
+        for (int b = 0; b < 2; ++b)
+        {
+            js << "    {\"id\": " << b + 1 << ", \"name\": \"PC" << b + 1 << "\", "
+               << "\"dstIp\": \"" << destinations[b == 0 ? 0 : 3] << "\", "
+               << "\"rate\": \"" << branchRates[b] << "\", \"lambda\": " << lambdas[b]
+               << ", \"links\": [";
             for (size_t k = 0; k < branchLinks[b].size(); ++k)
             {
-                js << branchLinks[b][k] << (k + 1 < branchLinks[b].size() ? ", " : "");
+                js << branchLinks[b][k] << (k + 1 < branchLinks[b].size() ? "," : "");
             }
-            js << "]}" << (b < 2 ? "," : "") << "\n";
+            js << "]}" << (b == 0 ? "," : "") << "\n";
         }
         js << "  ],\n";
-
-        struct TheoryRow
-        {
-            const char* name;
-            int linkIdx;
-            double lam;
-        };
-        const TheoryRow tRows[3] = {{"Br1-R1 -> Br2-R2 (MW)", 1, lambda1},
-                                    {"Br2-R2 -> Br2-R3 (MW)", 4, lambda1 + lambda2},
-                                    {"Br3-R2 -> Br2-R3 (MW)", 8, lambda3}};
-        const double mwMu = static_cast<double>(DataRate(mwRate).GetBitRate()) / meanFrameBits;
-        js << "  \"theory\": [\n";
-        for (int i = 0; i < 3; ++i)
-        {
-            const double rho = tRows[i].lam / mwMu;
-            js << "    {\"name\": \"" << tRows[i].name << "\", \"linkIdx\": " << tRows[i].linkIdx
-               << ", \"lambda\": " << tRows[i].lam << ", \"mu\": " << mwMu << ", \"rho\": " << rho
-               << ", \"waitMs\": ";
-            if (rho < 1.0 && std::isfinite(1000.0 / (mwMu - tRows[i].lam)))
-            {
-                js << (1000.0 / (mwMu - tRows[i].lam));
-            }
-            else
-            {
-                js << "null";
-            }
-            js << "}" << (i < 2 ? "," : "") << "\n";
-        }
-        js << "  ],\n";
+        js << "  \"theory\": [],\n"; // old feed-forward M/M/1 rows do not apply
 
         js << "  \"summary\": [\n";
         for (size_t i = 0; i < summaryRows.size(); ++i)
@@ -1307,7 +1526,7 @@ main(int argc, char* argv[])
         jsOut.close();
     }
 
-    std::cout << "\nWrote results/flow-results.csv, results/flowmon.xml";
+    std::cout << "\nWrote results/{flow,source,link,arq}-results.csv, results/flowmon.xml";
     if (pcap)
     {
         std::cout << ", and pcap/*.pcap";
@@ -1323,6 +1542,11 @@ main(int argc, char* argv[])
     std::cout << "\n";
 
     anim.reset(); // close and flush the NetAnim XML BEFORE Simulator::Destroy()
+    if (arq)
+    {
+        topArq.Close();
+        bottomArq.Close();
+    }
     Simulator::Destroy();
     return 0;
 }

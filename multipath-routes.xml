@@ -5,11 +5,10 @@ Node: 0, Time: +0s, Local time: +0s, Ipv4StaticRouting table
 Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
 127.0.0.0       0.0.0.0         255.0.0.0       U     0      -      -   0
 10.1.1.0        0.0.0.0         255.255.255.252 U     0      -      -   1
-10.1.3.0        0.0.0.0         255.255.255.252 U     0      -      -   2
-10.1.7.0        0.0.0.0         255.255.255.252 U     0      -      -   3
 10.200.0.1      10.1.1.2        255.255.255.255 UHS   0      -      -   1
-10.200.0.2      10.1.3.2        255.255.255.255 UHS   0      -      -   2
-10.200.0.3      10.1.7.2        255.255.255.255 UHS   0      -      -   3
+10.200.0.2      10.1.1.2        255.255.255.255 UHS   0      -      -   1
+10.200.0.3      10.1.1.2        255.255.255.255 UHS   0      -      -   1
+10.200.0.4      10.1.1.2        255.255.255.255 UHS   0      -      -   1
 
   Priority: -10 Protocol: ns3::Ipv4GlobalRouting
 Node: 0, Time: +0s, Local time: +0s, Ipv4GlobalRouting table
@@ -21,10 +20,8 @@ Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
 Node: 1, Time: +0s, Local time: +0s, Ipv4StaticRouting table
 Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
 127.0.0.0       0.0.0.0         255.0.0.0       U     0      -      -   0
-10.1.6.0        0.0.0.0         255.255.255.252 U     0      -      -   1
-10.200.0.1      0.0.0.0         255.255.255.255 UHS   0      -      -   1
-10.200.0.2      0.0.0.0         255.255.255.255 UHS   0      -      -   1
-10.200.0.3      0.0.0.0         255.255.255.255 UHS   0      -      -   1
+10.1.2.0        0.0.0.0         255.255.255.252 U     0      -      -   1
+10.200.0.4      10.1.2.2        255.255.255.255 UHS   0      -      -   1
 
   Priority: -10 Protocol: ns3::Ipv4GlobalRouting
 Node: 1, Time: +0s, Local time: +0s, Ipv4GlobalRouting table
@@ -36,9 +33,11 @@ Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
 Node: 2, Time: +0s, Local time: +0s, Ipv4StaticRouting table
 Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
 127.0.0.0       0.0.0.0         255.0.0.0       U     0      -      -   0
-10.1.1.0        0.0.0.0         255.255.255.252 U     0      -      -   1
-10.1.2.0        0.0.0.0         255.255.255.252 U     0      -      -   2
-10.200.0.1      10.1.2.2        255.255.255.255 UHS   0      -      -   2
+10.1.3.0        0.0.0.0         255.255.255.252 U     0      -      -   1
+10.1.8.0        0.0.0.0         255.255.255.252 U     0      -      -   2
+10.1.24.0       0.0.0.0         255.255.255.252 U     0      -      -   3
+10.200.0.1      10.1.8.2        255.255.255.255 UHS   0      -      -   2
+10.200.0.2      10.1.8.2        255.255.255.255 UHS   0      -      -   2
 
   Priority: -10 Protocol: ns3::Ipv4GlobalRouting
 Node: 2, Time: +0s, Local time: +0s, Ipv4GlobalRouting table
@@ -50,9 +49,12 @@ Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
 Node: 3, Time: +0s, Local time: +0s, Ipv4StaticRouting table
 Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
 127.0.0.0       0.0.0.0         255.0.0.0       U     0      -      -   0
-10.1.3.0        0.0.0.0         255.255.255.252 U     0      -      -   1
-10.1.4.0        0.0.0.0         255.255.255.252 U     0      -      -   2
-10.200.0.2      10.1.4.2        255.255.255.255 UHS   0      -      -   2
+10.1.8.0        0.0.0.0         255.255.255.252 U     0      -      -   1
+10.1.9.0        0.0.0.0         255.255.255.252 U     0      -      -   2
+10.1.22.0       0.0.0.0         255.255.255.252 U     0      -      -   3
+10.200.0.1      10.1.9.2        255.255.255.255 UHS   0      -      -   2
+10.200.0.2      10.1.9.2        255.255.255.255 UHS   0      -      -   2
+10.1.24.2       10.1.22.2       255.255.255.255 UHS   0      -      -   3
 
   Priority: -10 Protocol: ns3::Ipv4GlobalRouting
 Node: 3, Time: +0s, Local time: +0s, Ipv4GlobalRouting table
@@ -64,11 +66,9 @@ Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
 Node: 4, Time: +0s, Local time: +0s, Ipv4StaticRouting table
 Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
 127.0.0.0       0.0.0.0         255.0.0.0       U     0      -      -   0
-10.1.2.0        0.0.0.0         255.255.255.252 U     0      -      -   1
-10.1.4.0        0.0.0.0         255.255.255.252 U     0      -      -   2
-10.1.5.0        0.0.0.0         255.255.255.252 U     0      -      -   3
-10.200.0.1      10.1.5.2        255.255.255.255 UHS   0      -      -   3
-10.200.0.2      10.1.5.2        255.255.255.255 UHS   0      -      -   3
+10.1.10.0       0.0.0.0         255.255.255.252 U     0      -      -   1
+10.1.12.0       0.0.0.0         255.255.255.252 U     0      -      -   2
+10.200.0.1      10.1.12.2       255.255.255.255 UHS   0      -      -   2
 
   Priority: -10 Protocol: ns3::Ipv4GlobalRouting
 Node: 4, Time: +0s, Local time: +0s, Ipv4GlobalRouting table
@@ -80,12 +80,9 @@ Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
 Node: 5, Time: +0s, Local time: +0s, Ipv4StaticRouting table
 Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
 127.0.0.0       0.0.0.0         255.0.0.0       U     0      -      -   0
-10.1.5.0        0.0.0.0         255.255.255.252 U     0      -      -   1
-10.1.6.0        0.0.0.0         255.255.255.252 U     0      -      -   2
-10.1.9.0        0.0.0.0         255.255.255.252 U     0      -      -   3
-10.200.0.1      10.1.6.2        255.255.255.255 UHS   0      -      -   2
-10.200.0.2      10.1.6.2        255.255.255.255 UHS   0      -      -   2
-10.200.0.3      10.1.6.2        255.255.255.255 UHS   0      -      -   2
+10.1.6.0        0.0.0.0         255.255.255.252 U     0      -      -   1
+10.1.14.0       0.0.0.0         255.255.255.252 U     0      -      -   2
+10.200.0.3      10.1.14.2       255.255.255.255 UHS   0      -      -   2
 
   Priority: -10 Protocol: ns3::Ipv4GlobalRouting
 Node: 5, Time: +0s, Local time: +0s, Ipv4GlobalRouting table
@@ -98,8 +95,9 @@ Node: 6, Time: +0s, Local time: +0s, Ipv4StaticRouting table
 Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
 127.0.0.0       0.0.0.0         255.0.0.0       U     0      -      -   0
 10.1.7.0        0.0.0.0         255.255.255.252 U     0      -      -   1
-10.1.8.0        0.0.0.0         255.255.255.252 U     0      -      -   2
-10.200.0.3      10.1.8.2        255.255.255.255 UHS   0      -      -   2
+10.1.17.0       0.0.0.0         255.255.255.252 U     0      -      -   2
+10.1.27.0       0.0.0.0         255.255.255.252 U     0      -      -   3
+10.200.0.4      10.1.17.2       255.255.255.255 UHS   0      -      -   2
 
   Priority: -10 Protocol: ns3::Ipv4GlobalRouting
 Node: 6, Time: +0s, Local time: +0s, Ipv4GlobalRouting table
@@ -111,12 +109,246 @@ Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
 Node: 7, Time: +0s, Local time: +0s, Ipv4StaticRouting table
 Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
 127.0.0.0       0.0.0.0         255.0.0.0       U     0      -      -   0
-10.1.8.0        0.0.0.0         255.255.255.252 U     0      -      -   1
-10.1.9.0        0.0.0.0         255.255.255.252 U     0      -      -   2
-10.200.0.3      10.1.9.2        255.255.255.255 UHS   0      -      -   2
+10.1.16.0       0.0.0.0         255.255.255.252 U     0      -      -   1
+10.1.17.0       0.0.0.0         255.255.255.252 U     0      -      -   2
+10.1.18.0       0.0.0.0         255.255.255.252 U     0      -      -   3
+10.1.25.0       0.0.0.0         255.255.255.252 U     0      -      -   4
+10.200.0.3      10.1.18.2       255.255.255.255 UHS   0      -      -   3
+10.200.0.4      10.1.18.2       255.255.255.255 UHS   0      -      -   3
+10.1.27.2       10.1.25.2       255.255.255.255 UHS   0      -      -   4
 
   Priority: -10 Protocol: ns3::Ipv4GlobalRouting
 Node: 7, Time: +0s, Local time: +0s, Ipv4GlobalRouting table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+
+" />
+<rt t="0" id="8" info="Node: 8, Time: +0s, Local time: +0s, Ipv4ListRouting table
+  Priority: 0 Protocol: ns3::Ipv4StaticRouting
+Node: 8, Time: +0s, Local time: +0s, Ipv4StaticRouting table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+127.0.0.0       0.0.0.0         255.0.0.0       U     0      -      -   0
+10.1.19.0       0.0.0.0         255.255.255.252 U     0      -      -   1
+10.1.20.0       0.0.0.0         255.255.255.252 U     0      -      -   2
+10.200.0.2      10.1.20.2       255.255.255.255 UHS   0      -      -   2
+10.200.0.3      10.1.20.2       255.255.255.255 UHS   0      -      -   2
+10.200.0.4      10.1.20.2       255.255.255.255 UHS   0      -      -   2
+
+  Priority: -10 Protocol: ns3::Ipv4GlobalRouting
+Node: 8, Time: +0s, Local time: +0s, Ipv4GlobalRouting table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+
+" />
+<rt t="0" id="9" info="Node: 9, Time: +0s, Local time: +0s, Ipv4ListRouting table
+  Priority: 0 Protocol: ns3::Ipv4StaticRouting
+Node: 9, Time: +0s, Local time: +0s, Ipv4StaticRouting table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+127.0.0.0       0.0.0.0         255.0.0.0       U     0      -      -   0
+10.1.13.0       0.0.0.0         255.255.255.252 U     0      -      -   1
+10.1.20.0       0.0.0.0         255.255.255.252 U     0      -      -   2
+10.1.21.0       0.0.0.0         255.255.255.252 U     0      -      -   3
+10.200.0.1      10.1.21.2       255.255.255.255 UHS   0      -      -   3
+10.200.0.2      10.1.21.2       255.255.255.255 UHS   0      -      -   3
+10.200.0.3      10.1.21.2       255.255.255.255 UHS   0      -      -   3
+10.200.0.4      10.1.21.2       255.255.255.255 UHS   0      -      -   3
+
+  Priority: -10 Protocol: ns3::Ipv4GlobalRouting
+Node: 9, Time: +0s, Local time: +0s, Ipv4GlobalRouting table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+
+" />
+<rt t="0" id="10" info="Node: 10, Time: +0s, Local time: +0s, Ipv4ListRouting table
+  Priority: 0 Protocol: ns3::Ipv4StaticRouting
+Node: 10, Time: +0s, Local time: +0s, Ipv4StaticRouting table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+127.0.0.0       0.0.0.0         255.0.0.0       U     0      -      -   0
+10.1.21.0       0.0.0.0         255.255.255.252 U     0      -      -   1
+10.200.0.1      0.0.0.0         255.255.255.255 UHS   0      -      -   1
+10.200.0.2      0.0.0.0         255.255.255.255 UHS   0      -      -   1
+10.200.0.3      0.0.0.0         255.255.255.255 UHS   0      -      -   1
+10.200.0.4      0.0.0.0         255.255.255.255 UHS   0      -      -   1
+
+  Priority: -10 Protocol: ns3::Ipv4GlobalRouting
+Node: 10, Time: +0s, Local time: +0s, Ipv4GlobalRouting table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+
+" />
+<rt t="0" id="11" info="Node: 11, Time: +0s, Local time: +0s, Ipv4ListRouting table
+  Priority: 0 Protocol: ns3::Ipv4StaticRouting
+Node: 11, Time: +0s, Local time: +0s, Ipv4StaticRouting table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+127.0.0.0       0.0.0.0         255.0.0.0       U     0      -      -   0
+10.1.1.0        0.0.0.0         255.255.255.252 U     0      -      -   1
+10.1.3.0        0.0.0.0         255.255.255.252 U     0      -      -   2
+10.1.4.0        0.0.0.0         255.255.255.252 U     0      -      -   3
+10.200.0.1      10.1.3.2        255.255.255.255 UHS   0      -      -   2
+10.200.0.2      10.1.3.2        255.255.255.255 UHS   0      -      -   2
+10.200.0.3      10.1.4.2        255.255.255.255 UHS   0      -      -   3
+10.200.0.4      10.1.4.2        255.255.255.255 UHS   0      -      -   3
+
+  Priority: -10 Protocol: ns3::Ipv4GlobalRouting
+Node: 11, Time: +0s, Local time: +0s, Ipv4GlobalRouting table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+
+" />
+<rt t="0" id="12" info="Node: 12, Time: +0s, Local time: +0s, Ipv4ListRouting table
+  Priority: 0 Protocol: ns3::Ipv4StaticRouting
+Node: 12, Time: +0s, Local time: +0s, Ipv4StaticRouting table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+127.0.0.0       0.0.0.0         255.0.0.0       U     0      -      -   0
+10.1.4.0        0.0.0.0         255.255.255.252 U     0      -      -   1
+10.1.5.0        0.0.0.0         255.255.255.252 U     0      -      -   2
+10.1.6.0        0.0.0.0         255.255.255.252 U     0      -      -   3
+10.200.0.3      10.1.6.2        255.255.255.255 UHS   0      -      -   3
+10.200.0.4      10.1.5.2        255.255.255.255 UHS   0      -      -   2
+
+  Priority: -10 Protocol: ns3::Ipv4GlobalRouting
+Node: 12, Time: +0s, Local time: +0s, Ipv4GlobalRouting table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+
+" />
+<rt t="0" id="13" info="Node: 13, Time: +0s, Local time: +0s, Ipv4ListRouting table
+  Priority: 0 Protocol: ns3::Ipv4StaticRouting
+Node: 13, Time: +0s, Local time: +0s, Ipv4StaticRouting table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+127.0.0.0       0.0.0.0         255.0.0.0       U     0      -      -   0
+10.1.2.0        0.0.0.0         255.255.255.252 U     0      -      -   1
+10.1.5.0        0.0.0.0         255.255.255.252 U     0      -      -   2
+10.1.7.0        0.0.0.0         255.255.255.252 U     0      -      -   3
+10.200.0.4      10.1.7.2        255.255.255.255 UHS   0      -      -   3
+
+  Priority: -10 Protocol: ns3::Ipv4GlobalRouting
+Node: 13, Time: +0s, Local time: +0s, Ipv4GlobalRouting table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+
+" />
+<rt t="0" id="14" info="Node: 14, Time: +0s, Local time: +0s, Ipv4ListRouting table
+  Priority: 0 Protocol: ns3::Ipv4StaticRouting
+Node: 14, Time: +0s, Local time: +0s, Ipv4StaticRouting table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+127.0.0.0       0.0.0.0         255.0.0.0       U     0      -      -   0
+10.1.14.0       0.0.0.0         255.255.255.252 U     0      -      -   1
+10.1.15.0       0.0.0.0         255.255.255.252 U     0      -      -   2
+10.200.0.3      10.1.15.2       255.255.255.255 UHS   0      -      -   2
+
+  Priority: -10 Protocol: ns3::Ipv4GlobalRouting
+Node: 14, Time: +0s, Local time: +0s, Ipv4GlobalRouting table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+
+" />
+<rt t="0" id="15" info="Node: 15, Time: +0s, Local time: +0s, Ipv4ListRouting table
+  Priority: 0 Protocol: ns3::Ipv4StaticRouting
+Node: 15, Time: +0s, Local time: +0s, Ipv4StaticRouting table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+127.0.0.0       0.0.0.0         255.0.0.0       U     0      -      -   0
+10.1.15.0       0.0.0.0         255.255.255.252 U     0      -      -   1
+10.1.16.0       0.0.0.0         255.255.255.252 U     0      -      -   2
+10.200.0.3      10.1.16.2       255.255.255.255 UHS   0      -      -   2
+
+  Priority: -10 Protocol: ns3::Ipv4GlobalRouting
+Node: 15, Time: +0s, Local time: +0s, Ipv4GlobalRouting table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+
+" />
+<rt t="0" id="16" info="Node: 16, Time: +0s, Local time: +0s, Ipv4ListRouting table
+  Priority: 0 Protocol: ns3::Ipv4StaticRouting
+Node: 16, Time: +0s, Local time: +0s, Ipv4StaticRouting table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+127.0.0.0       0.0.0.0         255.0.0.0       U     0      -      -   0
+10.1.9.0        0.0.0.0         255.255.255.252 U     0      -      -   1
+10.1.10.0       0.0.0.0         255.255.255.252 U     0      -      -   2
+10.1.11.0       0.0.0.0         255.255.255.252 U     0      -      -   3
+10.200.0.1      10.1.10.2       255.255.255.255 UHS   0      -      -   2
+10.200.0.2      10.1.11.2       255.255.255.255 UHS   0      -      -   3
+
+  Priority: -10 Protocol: ns3::Ipv4GlobalRouting
+Node: 16, Time: +0s, Local time: +0s, Ipv4GlobalRouting table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+
+" />
+<rt t="0" id="17" info="Node: 17, Time: +0s, Local time: +0s, Ipv4ListRouting table
+  Priority: 0 Protocol: ns3::Ipv4StaticRouting
+Node: 17, Time: +0s, Local time: +0s, Ipv4StaticRouting table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+127.0.0.0       0.0.0.0         255.0.0.0       U     0      -      -   0
+10.1.11.0       0.0.0.0         255.255.255.252 U     0      -      -   1
+10.1.18.0       0.0.0.0         255.255.255.252 U     0      -      -   2
+10.1.19.0       0.0.0.0         255.255.255.252 U     0      -      -   3
+10.200.0.2      10.1.19.2       255.255.255.255 UHS   0      -      -   3
+10.200.0.3      10.1.19.2       255.255.255.255 UHS   0      -      -   3
+10.200.0.4      10.1.19.2       255.255.255.255 UHS   0      -      -   3
+
+  Priority: -10 Protocol: ns3::Ipv4GlobalRouting
+Node: 17, Time: +0s, Local time: +0s, Ipv4GlobalRouting table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+
+" />
+<rt t="0" id="18" info="Node: 18, Time: +0s, Local time: +0s, Ipv4ListRouting table
+  Priority: 0 Protocol: ns3::Ipv4StaticRouting
+Node: 18, Time: +0s, Local time: +0s, Ipv4StaticRouting table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+127.0.0.0       0.0.0.0         255.0.0.0       U     0      -      -   0
+10.1.12.0       0.0.0.0         255.255.255.252 U     0      -      -   1
+10.1.13.0       0.0.0.0         255.255.255.252 U     0      -      -   2
+10.200.0.1      10.1.13.2       255.255.255.255 UHS   0      -      -   2
+
+  Priority: -10 Protocol: ns3::Ipv4GlobalRouting
+Node: 18, Time: +0s, Local time: +0s, Ipv4GlobalRouting table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+
+" />
+<rt t="0" id="19" info="Node: 19, Time: +0s, Local time: +0s, Ipv4ListRouting table
+  Priority: 0 Protocol: ns3::Ipv4StaticRouting
+Node: 19, Time: +0s, Local time: +0s, Ipv4StaticRouting table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+127.0.0.0       0.0.0.0         255.0.0.0       U     0      -      -   0
+10.1.22.0       0.0.0.0         255.255.255.252 U     0      -      -   1
+10.1.23.0       0.0.0.0         255.255.255.252 U     0      -      -   2
+10.1.24.2       10.1.23.2       255.255.255.255 UHS   0      -      -   2
+
+  Priority: -10 Protocol: ns3::Ipv4GlobalRouting
+Node: 19, Time: +0s, Local time: +0s, Ipv4GlobalRouting table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+
+" />
+<rt t="0" id="20" info="Node: 20, Time: +0s, Local time: +0s, Ipv4ListRouting table
+  Priority: 0 Protocol: ns3::Ipv4StaticRouting
+Node: 20, Time: +0s, Local time: +0s, Ipv4StaticRouting table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+127.0.0.0       0.0.0.0         255.0.0.0       U     0      -      -   0
+10.1.23.0       0.0.0.0         255.255.255.252 U     0      -      -   1
+10.1.24.0       0.0.0.0         255.255.255.252 U     0      -      -   2
+10.1.24.2       10.1.24.2       255.255.255.255 UHS   0      -      -   2
+
+  Priority: -10 Protocol: ns3::Ipv4GlobalRouting
+Node: 20, Time: +0s, Local time: +0s, Ipv4GlobalRouting table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+
+" />
+<rt t="0" id="21" info="Node: 21, Time: +0s, Local time: +0s, Ipv4ListRouting table
+  Priority: 0 Protocol: ns3::Ipv4StaticRouting
+Node: 21, Time: +0s, Local time: +0s, Ipv4StaticRouting table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+127.0.0.0       0.0.0.0         255.0.0.0       U     0      -      -   0
+10.1.25.0       0.0.0.0         255.255.255.252 U     0      -      -   1
+10.1.26.0       0.0.0.0         255.255.255.252 U     0      -      -   2
+10.1.27.2       10.1.26.2       255.255.255.255 UHS   0      -      -   2
+
+  Priority: -10 Protocol: ns3::Ipv4GlobalRouting
+Node: 21, Time: +0s, Local time: +0s, Ipv4GlobalRouting table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+
+" />
+<rt t="0" id="22" info="Node: 22, Time: +0s, Local time: +0s, Ipv4ListRouting table
+  Priority: 0 Protocol: ns3::Ipv4StaticRouting
+Node: 22, Time: +0s, Local time: +0s, Ipv4StaticRouting table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+127.0.0.0       0.0.0.0         255.0.0.0       U     0      -      -   0
+10.1.26.0       0.0.0.0         255.255.255.252 U     0      -      -   1
+10.1.27.0       0.0.0.0         255.255.255.252 U     0      -      -   2
+10.1.27.2       10.1.27.2       255.255.255.255 UHS   0      -      -   2
+
+  Priority: -10 Protocol: ns3::Ipv4GlobalRouting
+Node: 22, Time: +0s, Local time: +0s, Ipv4GlobalRouting table
 Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
 
 " />

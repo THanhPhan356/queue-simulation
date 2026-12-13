@@ -1,114 +1,106 @@
-# Mô phỏng Mạng Hàng Đợi Đa Nhánh (NS-3 + Animation)
+# Mạng hàng đợi hai nguồn — NS-3 / NetAnim
 
-Mô phỏng mạng hàng đợi **M/M/1/K** gồm 3 nhánh từ `PC` đến `Server` bằng **NS-3**:
+Mô hình theo sơ đồ hai PC, tám hàng đợi chính, hai liên kết BER và hai vòng báo lỗi để truyền lại:
 
-- **Nhánh 1**: `PC -> Br1-R1 -> Br2-R2 -> Br2-R3 -> Server`
-- **Nhánh 2**: `PC -> Br2-R1 -> Br2-R2 -> Br2-R3 -> Server`
-- **Nhánh 3**: `PC -> Br3-R1 -> Br3-R2 -> Br2-R3 -> Server`
-- **Luồng gói**: đến theo quá trình **Poisson** (thời gian giữa các gói phân bố mũ), kích thước gói phân bố mũ (thời gian phục vụ hàm mũ).
-- **Liên kết**: Ethernet `100 Mbps`, Fiber `1 Gbps`, Microwave `20 Mbps` (chỉ liên kết `Br2-R2 -> Br2-R3` có lỗi bit `BER` và tuỳ chọn ARQ).
-
----
-
-## Cấu trúc thư mục
-
-```text
-multipath-queue-package/
-├── animation.html                  # Trình xem animation HTML5 (mở trực tiếp bằng trình duyệt)
-├── multipath-queue.cc              # Mã nguồn mô phỏng NS-3
-├── multipath-queue.xml             # File trace NetAnim dựng sẵn (3 giây)
-├── multipath-routes.xml            # Trace bảng định tuyến IPv4 cho NetAnim
-├── run-sim.ps1                     # Script chạy lại mô phỏng qua WSL (Windows)
-├── netanim-icons/                  # Icon node cho NetAnim (queue, pc, server)
-│   ├── queue.png
-│   ├── pc.png
-│   └── server.png
-├── netanim-patch/                  # Patch để NetAnim vẽ gói tin thành hình lá thư
-│   ├── netanim-envelope.patch
-│   └── apply-envelope-patch.sh
-└── results/                        # Kết quả chạy sẵn (duration = 3s, rate = 8Mbps/nhánh)
-    ├── anim-data.js                # Dữ liệu cho animation.html
-    ├── anim-trace.json             # Dữ liệu trace JSON đầy đủ
-    ├── flow-results.csv            # Bảng tổng hợp FlowMonitor
-    └── flowmon.xml
+```mermaid
+flowchart LR
+    PC1 --> R1
+    PC1 --> R4
+    PC1 --> R5
+    PC2 --> R5
+    R1 -->|BER| R2
+    R2 --> R3
+    R2 --> R7
+    R4 --> R6
+    R5 -->|BER| R6
+    R6 --> R7
+    R3 --> R8
+    R7 --> R8
+    R8 --> Server
+    R2 -. NACK .-> R1
+    R6 -. NACK .-> R5
 ```
 
----
+- PC1 chọn nhánh trên / giữa / dưới; mỗi gói chỉ đi một nhánh. Mặc định chia đều.
+- PC2 vào R5. R4 nhập vào R6. R2 chia sang R3 hoặc R7, mặc định 50/50.
+- R3 và R7 nhập vào R8 rồi đến Server.
+- BER nằm trên R1 → R2 và R5 → R6. Có thể đặt riêng hai BER.
+- Khi PHY nhận phát hiện lỗi, NACK đi quanh đường vòng về bên gửi; bản dữ liệu lưu tại bên gửi được đưa lại vào **cùng FIFO** rồi truyền lại. Các vòng không hồi tiếp dữ liệu ngẫu nhiên.
 
-## Cách 1: Xem Animation ngay trên trình duyệt (Không cần cài NS-3)
+ARQ dùng NACK, truyền theo kiểu pipelined, tối đa `maxRetries` lần truyền lại cho mỗi gói. Timeout xử lý NACK bị mất; NACK cũ được loại theo UID và số lần truyền. Khi nhận thành công, simulator giải phóng bản lưu trực tiếp, không mô phỏng ACK. Đây không phải stop-and-wait; không có cơ chế ACK hoặc lỗi phát hiện BER riêng. Gói hết lượt hoặc bị loại do FIFO đầy có thể mất.
 
-1. Giải nén file `.zip`.
-2. Nhấp đúp mở **`animation.html`** bằng Chrome / Edge / Firefox.
-3. Trang web tự nạp sẵn kết quả từ `results/anim-data.js`:
-   - **Phím `Space` / Nút Phát-Tạm dừng**: điều khiển phát.
-   - **Tốc độ**: mặc định `0.02x` để nhìn rõ từng gói bay qua các hàng đợi.
-   - **Lọc nhánh**: bật/tắt `Nhánh 1`, `Nhánh 2`, `Nhánh 3`.
-   - **Biểu đồ bên dưới**: click vào bất kỳ thời điểm nào để tua nhanh; bảng bên phải đối chiếu lý thuyết **M/M/1** với kết quả thực đo.
-   - **Nút `Tải anim-trace.json`** (hoặc kéo thả file `.json`): dùng khi muốn xem kết quả của một lần chạy khác.
+Tám biểu tượng hàng đợi là tám tầng phục vụ chính, mỗi tầng có một FIFO dữ liệu đầu ra. Các chấm nhỏ là nút chia/nhập hoặc uốn cáp, với liên kết chuyển tiếp nhanh. `queueSize` là số gói **đang chờ**, chưa tính gói đang phát. Các cáp phụ vẫn có bộ đệm thiết bị NS-3.
 
----
+Đầu vào Poisson; kích thước payload có phân bố mũ cắt tại 60.000 byte và giữ nguyên qua các hop/lần truyền lại. Vì bộ đệm hữu hạn, kích thước phục vụ tương quan và có ARQ, **không coi đây là mạng Jackson/M/M/1 chính xác**. Bảng lý thuyết của topology cũ đã được bỏ khỏi dữ liệu xuất.
 
-## Cách 2: Xem bằng NetAnim chính thức của NS-3 (có icon hàng đợi + gói lá thư)
+## Chạy bằng Windows + WSL
 
-### 2.1. Cài và build NetAnim (trên Ubuntu / WSL)
-```bash
-sudo apt update && sudo apt install -y qtbase5-dev qt5-qmake qtchooser build-essential git cmake
-git clone https://gitlab.com/nsnam/netanim.git ~/ns3/netanim
-```
+Cần Ubuntu-24.04 với NS-3 tại `~/ns3/ns-3.47` và NetAnim đã build tại `~/ns3/netanim/build/netanim`.
 
-### 2.2. Áp patch đổi gói tin thành hình lá thư (không còn dòng chữ metadata bay theo)
-Chạy trong thư mục đã giải nén:
-```bash
-bash netanim-patch/apply-envelope-patch.sh ~/ns3/netanim
-```
+Trong PowerShell tại thư mục repo:
 
-### 2.3. Mở file mô phỏng trong NetAnim
-**Quan trọng:** chạy NetAnim **từ bên trong thư mục đã giải nén** để NetAnim nhận đúng đường dẫn icon `netanim-icons/*.png`:
-```bash
-cd /duong/dan/toi/multipath-queue-package
-~/ns3/netanim/build/netanim
-```
-Trong cửa sổ NetAnim:
-1. Bấm biểu tượng **Open XML** (góc trên bên trái) → chọn `multipath-queue.xml`.
-2. Kéo thanh **`fast ─── slow`** sang phía **`slow`**.
-3. Bấm **Play** (▶ màu xanh). Gói tin bắt đầu chạy từ `t = 1.0 s`.
-
-*(Mẹo: nếu muốn xem trên hệ thống chưa áp patch vẫn chạy bình thường, chỉ khác hình mũi tên mặc định thay vì lá thư.)*
-
----
-
-## Cách 3: Chạy lại mô phỏng NS-3 với tham số tuỳ chỉnh
-
-### Trên Windows + WSL (1 lệnh PowerShell)
-Mở PowerShell tại thư mục đã giải nén:
 ```powershell
-.\run-sim.ps1 -SimArgs "--rate2=18Mbps --arq=1 --duration=5 --pcap=0" -OpenBrowser
-```
-Tuỳ chọn script:
-- `-Distro "Ubuntu-24.04"` (đổi tên distro WSL nếu khác)
-- `-Ns3Dir '$HOME/ns3/ns-3.47'` (đổi đường dẫn thư mục NS-3 trong WSL)
-- `-OpenBrowser` (chạy xong tự mở `animation.html`)
-
-### Trực tiếp trên Ubuntu / Linux
-```bash
-cp multipath-queue.cc ~/ns3/ns-3.47/scratch/
-cp -r netanim-icons ~/ns3/ns-3.47/
-cd ~/ns3/ns-3.47
-./ns3 run "multipath-queue --rate1=8Mbps --rate2=18Mbps --arq=1 --duration=5 --pcap=0"
+.\run-sim.ps1 -SimArgs "--duration=5 --topBer=1e-5 --bottomBer=1e-6 --arq=1 --pcap=0"
 ```
 
-### Các tham số dòng lệnh chính của `multipath-queue.cc`
+Script cập nhật mã trong `scratch`, chạy NS-3 rồi chép trace và CSV về repo. Đổi `-Distro` hoặc `-Ns3Dir` nếu môi trường khác.
+
+Mở NetAnim từ thư mục repo để nạp trace mới:
+
+```powershell
+wsl -d Ubuntu-24.04 --cd "$PWD" -- /home/phan_thanh/ns3/netanim/build/netanim
+```
+
+Trong NetAnim, chọn **Open XML → multipath-queue.xml**, giảm tốc độ và bấm **Play**. Nguồn bắt đầu phát ở giây 1; mô phỏng mặc định dừng nguồn trước khi kết thúc 1 giây để mạng thoát gói. Khi chạy lại mô phỏng, cần mở lại XML trong NetAnim.
+
+## Tham số chính
+
 | Tham số | Mặc định | Ý nghĩa |
 |---|---|---|
-| `--rate1`, `--rate2`, `--rate3` | `8Mbps` | Tải phát của nhánh 1, 2, 3 |
-| `--meanPacketSize` | `1000` | Kích thước payload trung bình (byte, phân bố mũ) |
-| `--queueSize` | `100p` | Dung lượng hàng đợi DropTail `K` (vd: `50p`, `100p`) |
-| `--ber` | `1e-6` | Tỉ lệ lỗi bit trên link `Br2-R2 -> Br2-R3` |
-| `--arq` | `0` | Bật mô hình ARQ gần đúng trên link lỗi (`0`/`1`) |
-| `--maxRetries` | `3` | Số lần truyền lại tối đa khi bật `--arq=1` |
-| `--duration` | `20` | Thời gian mô phỏng (giây; khuyên dùng `3`–`5` cho NetAnim nhẹ) |
-| `--pcap` | `1` | Ghi file `.pcap` (`0` để tắt cho nhanh và nhẹ đĩa) |
-| `--animation` | `1` | Xuất `multipath-queue.xml` cho NetAnim (`0`/`1`) |
-| `--webAnim` | `1` | Xuất `results/anim-trace.json` và `anim-data.js` (`0`/`1`) |
-| `--animWindowStart` | `1.0` | Thời điểm bắt đầu ghi chi tiết từng gói cho `animation.html` |
-| `--animWindow` | `1.5` | Độ dài cửa sổ ghi chi tiết từng gói (giây) |
+| `rate1`, `rate2` | `8Mbps` mỗi PC | Tải tổng của PC1 và PC2 |
+| `splitTop`, `splitMiddle` | `1/3`, `1/3` | Tỷ lệ PC1 vào nhánh trên và giữa; phần còn lại vào dưới |
+| `topToTop` | `0.5` | Tỷ lệ luồng trên đi qua R3; phần còn lại nhập R7 |
+| `ber` | `1e-6` | BER mặc định cho cả hai liên kết |
+| `topBer`, `bottomBer` | Theo `ber` | Ghi đè BER của từng nhánh |
+| `arq`, `maxRetries` | `1`, `3` | Bật ARQ và giới hạn truyền lại |
+| `arqTimeout` | `0.25` s | Timeout dự phòng cho NACK mất; phải lớn hơn thời gian truyền khung tối đa và đường vòng |
+| `meanPacketSize` | `1000` byte | Tham số trung bình của phân bố payload trước cắt |
+| `mwRate` | `20Mbps` | Tốc độ hai liên kết BER |
+| `serviceRate` | `20Mbps` | Tốc độ sáu tầng phục vụ còn lại |
+| `ethRate`, `fiberRate` | `100Mbps`, `1Gbps` | Cáp nguồn và cáp phụ/NACK |
+| `queueSize` | `100p` | Số gói chờ trong FIFO thiết bị |
+| `nodeScale` | `1.0` | Hệ số kích thước biểu tượng trong NetAnim |
+| `layoutScale` | `1.5` | Hệ số giãn khoảng cách giữa các nút, độc lập với cỡ biểu tượng |
+| `duration`, `drainTime` | `5`, `1` s | Thời lượng mô phỏng và khoảng thoát gói cuối |
+| `animation`, `webAnim`, `pcap` | `1`, `1`, `0` | Xuất XML, JSON/JS và PCAP |
+
+Ví dụ ép toàn bộ PC1 đi nhánh trên và so sánh khi tắt ARQ:
+
+```powershell
+.\run-sim.ps1 -SimArgs "--splitTop=1 --splitMiddle=0 --topBer=1e-4 --bottomBer=0 --arq=0"
+```
+
+`rate3` của phiên bản một PC/ba nguồn cũ đã được thay bằng các xác suất chia nhánh. `rate1` hiện là tải tổng của PC1, không phải tải riêng của một nhánh.
+
+## Kết quả
+
+- `multipath-queue.xml`, `multipath-routes.xml`: topology, gói tin, bộ đếm hàng đợi và route cho NetAnim.
+- `results/source-results.csv`: tổng hợp đầu cuối theo PC, không cộng NACK/truyền lại vào số gói nguồn.
+- `results/flow-results.csv`: từng luồng dữ liệu/địa chỉ đích.
+- `results/link-results.csv`: số lần phát/nhận, loại do FIFO và BER trên từng đoạn cáp.
+- `results/arq-results.csv`: lỗi, NACK, truyền lại, hết lượt và timeout của từng liên kết BER.
+- `results/flowmon.xml`: FlowMonitor đầy đủ, gồm cả luồng NACK.
+- `results/anim-trace.json`, `results/anim-data.js`: dữ liệu trace mới. Giao diện `animation.html` cũ còn tên nhánh, chỉ số biểu đồ và sơ đồ hàng đợi cố định của topology cũ; dùng **NetAnim** cho mô hình này.
+
+`lostPackets` trong CSV đầu cuối là `TX - RX` ở lúc kết thúc, gồm cả gói còn trong mạng nếu khoảng thoát gói không đủ. Throughput tính trên khoảng từ giây 1 đến hết mô phỏng, gồm khoảng thoát gói; lambda nguồn tính trong khoảng nguồn hoạt động.
+
+## Kiểm tra mô hình
+
+Sau khi build, trong WSL:
+
+```bash
+python3 "/mnt/d/Cử nhân/CSTSL/queue-simulation/tests/check-model.py" \
+  --binary ~/ns3/ns-3.47/build/scratch/ns3.47-multipath-queue-default
+```
+
+Kiểm tra tích hợp chạy binary NS-3 thật trong thư mục tạm: bảo toàn gói ở các chỗ chia/nhập, đường đi PC2, BER=0/1, NACK trên cả hai vòng, giới hạn truyền lại, BER độc lập từng nhánh, khả năng phục hồi bằng ARQ và loại gói khi FIFO đầy. Không cần thư viện Python ngoài.
