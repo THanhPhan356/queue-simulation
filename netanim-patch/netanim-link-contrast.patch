@@ -1,0 +1,22 @@
+--- a/src/animlink.cpp
++++ b/src/animlink.cpp
+@@ -126,7 +126,12 @@
+   font.setPointSize (2);
+   QPen pen;
+   pen.setCosmetic (true);
+-  QColor bl(0, 0, 0, 50);
++  // Opaque blue cables remain visible against the white scene and grey grid.
++  // A cosmetic pen keeps the stroke readable when the topology is zoomed.
++  QColor bl (37, 99, 235);
+   pen.setColor (bl);
++  pen.setWidthF (2.2);
++  pen.setCapStyle (Qt::RoundCap);
++  painter->setRenderHint (QPainter::Antialiasing, true);
+   painter->setFont (font);
+   painter->setPen (pen);
+@@ -135,4 +140,5 @@
+   bl = QColor (0, 0, 0);
+   pen.setColor (bl);
++  pen.setWidthF (1.0);
+   pen.setCosmetic (true);
+   painter->setPen (pen);

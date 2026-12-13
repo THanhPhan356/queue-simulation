@@ -53,6 +53,12 @@ wsl -d Ubuntu-24.04 --cd "$PWD" -- /home/phan_thanh/ns3/netanim/build/netanim
 
 Trong NetAnim, chọn **Open XML → multipath-queue.xml**, giảm tốc độ và bấm **Play**. Nguồn bắt đầu phát ở giây 1; mô phỏng mặc định dừng nguồn trước khi kết thúc 1 giây để mạng thoát gói. Khi chạy lại mô phỏng, cần mở lại XML trong NetAnim.
 
+Để đường nối có màu xanh dương đậm, nét 2,2 px thay cho đường mờ mặc định, chạy trong WSL rồi mở lại NetAnim:
+
+```bash
+bash netanim-patch/apply-link-contrast-patch.sh ~/ns3/netanim
+```
+
 ## Tham số chính
 
 | Tham số | Mặc định | Ý nghĩa |
