@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="610" viewBox="0 0 1040 610">
+<style>
+  text { font-family: 'DejaVu Sans', 'Liberation Sans', Arial, sans-serif; fill: #1e293b; }
+  .title { font-size: 19px; font-weight: 700; }
+  .subtitle { font-size: 12.5px; fill: #475569; }
+  .axis-label { font-size: 13.5px; font-weight: 600; fill: #0f172a; }
+  .tick { font-size: 11.5px; fill: #334155; font-weight: 600; }
+  .tick-sub { font-size: 10px; fill: #64748b; }
+  .legend { font-size: 12px; fill: #1e293b; }
+  .annot { font-size: 11px; font-weight: 700; }
+</style>
+<rect width="1040" height="610" fill="#ffffff"/>
+<defs><clipPath id="plot-clip"><rect x="88" y="84" width="916" height="430"/></clipPath></defs>
+<rect x="88" y="84" width="916" height="430" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+<text x="88" y="34" class="title">Chiều dài hàng đợi trung bình L_q tại nút cổ chai R5 (&amp; R3) qua 9 bài test</text>
+<text x="88" y="56" class="subtitle">DropTail để hàng đợi R5 (20 Mbps MW) đầy sát trần K=20 gói; RED ghìm hàng đợi trung bình dưới max_th=15 gói</text>
+<rect x="698.67" y="84" width="305.33" height="430" fill="#fef2f2" fill-opacity="0.55"/>
+<line x1="138.89" y1="84" x2="138.89" y2="514" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="138.89" y1="514" x2="138.89" y2="519" stroke="#64748b" stroke-width="1.2"/>
+<text x="138.89" y="534" text-anchor="middle" class="tick">TC1</text>
+<text x="138.89" y="549" text-anchor="middle" class="tick-sub">400/400</text>
+<line x1="240.67" y1="84" x2="240.67" y2="514" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="240.67" y1="514" x2="240.67" y2="519" stroke="#64748b" stroke-width="1.2"/>
+<text x="240.67" y="534" text-anchor="middle" class="tick">TC2</text>
+<text x="240.67" y="549" text-anchor="middle" class="tick-sub">1000/600</text>
+<line x1="342.44" y1="84" x2="342.44" y2="514" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="342.44" y1="514" x2="342.44" y2="519" stroke="#64748b" stroke-width="1.2"/>
+<text x="342.44" y="534" text-anchor="middle" class="tick">TC3</text>
+<text x="342.44" y="549" text-anchor="middle" class="tick-sub">800/1400</text>
+<line x1="444.22" y1="84" x2="444.22" y2="514" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="444.22" y1="514" x2="444.22" y2="519" stroke="#64748b" stroke-width="1.2"/>
+<text x="444.22" y="534" text-anchor="middle" class="tick">TC4</text>
+<text x="444.22" y="549" text-anchor="middle" class="tick-sub">1500/1500</text>
+<line x1="546.00" y1="84" x2="546.00" y2="514" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="546.00" y1="514" x2="546.00" y2="519" stroke="#64748b" stroke-width="1.2"/>
+<text x="546.00" y="534" text-anchor="middle" class="tick">TC5</text>
+<text x="546.00" y="549" text-anchor="middle" class="tick-sub">1400/1900</text>
+<line x1="647.78" y1="84" x2="647.78" y2="514" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="647.78" y1="514" x2="647.78" y2="519" stroke="#64748b" stroke-width="1.2"/>
+<text x="647.78" y="534" text-anchor="middle" class="tick">TC6</text>
+<text x="647.78" y="549" text-anchor="middle" class="tick-sub">2200/1800</text>
+<line x1="749.56" y1="84" x2="749.56" y2="514" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="749.56" y1="514" x2="749.56" y2="519" stroke="#64748b" stroke-width="1.2"/>
+<text x="749.56" y="534" text-anchor="middle" class="tick">TC7</text>
+<text x="749.56" y="549" text-anchor="middle" class="tick-sub">2000/2400</text>
+<line x1="851.33" y1="84" x2="851.33" y2="514" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="851.33" y1="514" x2="851.33" y2="519" stroke="#64748b" stroke-width="1.2"/>
+<text x="851.33" y="534" text-anchor="middle" class="tick">TC8</text>
+<text x="851.33" y="549" text-anchor="middle" class="tick-sub">2400/2600</text>
+<line x1="953.11" y1="84" x2="953.11" y2="514" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="953.11" y1="514" x2="953.11" y2="519" stroke="#64748b" stroke-width="1.2"/>
+<text x="953.11" y="534" text-anchor="middle" class="tick">TC9</text>
+<text x="953.11" y="549" text-anchor="middle" class="tick-sub">2600/3000</text>
+<line x1="88" y1="514.00" x2="1004" y2="514.00" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="83" y1="514.00" x2="88" y2="514.00" stroke="#64748b" stroke-width="1.2"/>
+<text x="78" y="518.00" text-anchor="end" class="tick">0</text>
+<line x1="88" y1="424.42" x2="1004" y2="424.42" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="83" y1="424.42" x2="88" y2="424.42" stroke="#64748b" stroke-width="1.2"/>
+<text x="78" y="428.42" text-anchor="end" class="tick">5</text>
+<line x1="88" y1="334.83" x2="1004" y2="334.83" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="83" y1="334.83" x2="88" y2="334.83" stroke="#64748b" stroke-width="1.2"/>
+<text x="78" y="338.83" text-anchor="end" class="tick">10</text>
+<line x1="88" y1="245.25" x2="1004" y2="245.25" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="83" y1="245.25" x2="88" y2="245.25" stroke="#64748b" stroke-width="1.2"/>
+<text x="78" y="249.25" text-anchor="end" class="tick">15</text>
+<line x1="88" y1="155.67" x2="1004" y2="155.67" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="83" y1="155.67" x2="88" y2="155.67" stroke="#64748b" stroke-width="1.2"/>
+<text x="78" y="159.67" text-anchor="end" class="tick">20</text>
+<line x1="698.67" y1="84" x2="698.67" y2="514" stroke="#dc2626" stroke-width="1.6" stroke-dasharray="6,4"/>
+<line x1="88" y1="155.67" x2="1004" y2="155.67" stroke="#dc2626" stroke-width="1.3" stroke-dasharray="4,4"/>
+<text x="996.00" y="150.67" text-anchor="end" class="annot" style="fill:#dc2626">K = 20 gói (trần đệm)</text>
+<line x1="88" y1="245.25" x2="1004" y2="245.25" stroke="#d97706" stroke-width="1.3" stroke-dasharray="4,4"/>
+<text x="96.00" y="240.25" text-anchor="start" class="annot" style="fill:#d97706">max_th = 15 gói</text>
+<line x1="88" y1="424.42" x2="1004" y2="424.42" stroke="#059669" stroke-width="1.3" stroke-dasharray="4,4"/>
+<text x="96.00" y="419.42" text-anchor="start" class="annot" style="fill:#059669">min_th = 5 gói</text>
+<g clip-path="url(#plot-clip)">
+<path d="M 138.89 513.02 L 240.67 510.21 L 342.44 497.08 L 444.22 475.61 L 546.00 427.99 L 647.78 374.66 L 749.56 237.88 L 851.33 195.19 L 953.11 171.73" fill="none" stroke="#1d4ed8" stroke-width="2.9" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="138.89" cy="513.02" r="4.8" fill="#1d4ed8" stroke="#ffffff" stroke-width="1.4"/>
+<circle cx="240.67" cy="510.21" r="4.8" fill="#1d4ed8" stroke="#ffffff" stroke-width="1.4"/>
+<circle cx="342.44" cy="497.08" r="4.8" fill="#1d4ed8" stroke="#ffffff" stroke-width="1.4"/>
+<circle cx="444.22" cy="475.61" r="4.8" fill="#1d4ed8" stroke="#ffffff" stroke-width="1.4"/>
+<circle cx="546.00" cy="427.99" r="4.8" fill="#1d4ed8" stroke="#ffffff" stroke-width="1.4"/>
+<circle cx="647.78" cy="374.66" r="4.8" fill="#1d4ed8" stroke="#ffffff" stroke-width="1.4"/>
+<circle cx="749.56" cy="237.88" r="4.8" fill="#1d4ed8" stroke="#ffffff" stroke-width="1.4"/>
+<circle cx="851.33" cy="195.19" r="4.8" fill="#1d4ed8" stroke="#ffffff" stroke-width="1.4"/>
+<circle cx="953.11" cy="171.73" r="4.8" fill="#1d4ed8" stroke="#ffffff" stroke-width="1.4"/>
+<path d="M 138.89 513.63 L 240.67 512.22 L 342.44 511.01 L 444.22 506.71 L 546.00 505.55 L 647.78 496.29 L 749.56 495.33 L 851.33 485.83 L 953.11 473.75" fill="none" stroke="#60a5fa" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6,3"/>
+<polygon points="138.89,507.39 145.13,518.93 132.65,518.93" fill="#60a5fa" stroke="#ffffff" stroke-width="1.2"/>
+<polygon points="240.67,505.98 246.91,517.52 234.43,517.52" fill="#60a5fa" stroke="#ffffff" stroke-width="1.2"/>
+<polygon points="342.44,504.77 348.68,516.31 336.20,516.31" fill="#60a5fa" stroke="#ffffff" stroke-width="1.2"/>
+<polygon points="444.22,500.47 450.46,512.02 437.98,512.02" fill="#60a5fa" stroke="#ffffff" stroke-width="1.2"/>
+<polygon points="546.00,499.31 552.24,510.86 539.76,510.86" fill="#60a5fa" stroke="#ffffff" stroke-width="1.2"/>
+<polygon points="647.78,490.05 654.02,501.59 641.54,501.59" fill="#60a5fa" stroke="#ffffff" stroke-width="1.2"/>
+<polygon points="749.56,489.09 755.80,500.63 743.32,500.63" fill="#60a5fa" stroke="#ffffff" stroke-width="1.2"/>
+<polygon points="851.33,479.59 857.57,491.13 845.09,491.13" fill="#60a5fa" stroke="#ffffff" stroke-width="1.2"/>
+<polygon points="953.11,467.51 959.35,479.05 946.87,479.05" fill="#60a5fa" stroke="#ffffff" stroke-width="1.2"/>
+<path d="M 138.89 513.04 L 240.67 510.27 L 342.44 496.17 L 444.22 474.57 L 546.00 429.04 L 647.78 384.73 L 749.56 295.16 L 851.33 265.00 L 953.11 247.43" fill="none" stroke="#047857" stroke-width="2.9" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="134.09" y="508.24" width="9.60" height="9.60" fill="#047857" stroke="#ffffff" stroke-width="1.4"/>
+<rect x="235.87" y="505.47" width="9.60" height="9.60" fill="#047857" stroke="#ffffff" stroke-width="1.4"/>
+<rect x="337.64" y="491.37" width="9.60" height="9.60" fill="#047857" stroke="#ffffff" stroke-width="1.4"/>
+<rect x="439.42" y="469.77" width="9.60" height="9.60" fill="#047857" stroke="#ffffff" stroke-width="1.4"/>
+<rect x="541.20" y="424.24" width="9.60" height="9.60" fill="#047857" stroke="#ffffff" stroke-width="1.4"/>
+<rect x="642.98" y="379.93" width="9.60" height="9.60" fill="#047857" stroke="#ffffff" stroke-width="1.4"/>
+<rect x="744.76" y="290.36" width="9.60" height="9.60" fill="#047857" stroke="#ffffff" stroke-width="1.4"/>
+<rect x="846.53" y="260.20" width="9.60" height="9.60" fill="#047857" stroke="#ffffff" stroke-width="1.4"/>
+<rect x="948.31" y="242.63" width="9.60" height="9.60" fill="#047857" stroke="#ffffff" stroke-width="1.4"/>
+<path d="M 138.89 513.67 L 240.67 512.31 L 342.44 511.06 L 444.22 506.97 L 546.00 505.33 L 647.78 497.27 L 749.56 495.75 L 851.33 484.82 L 953.11 474.00" fill="none" stroke="#34d399" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6,3"/>
+<polygon points="138.89,507.67 144.89,513.67 138.89,519.67 132.89,513.67" fill="#34d399" stroke="#ffffff" stroke-width="1.2"/>
+<polygon points="240.67,506.31 246.67,512.31 240.67,518.31 234.67,512.31" fill="#34d399" stroke="#ffffff" stroke-width="1.2"/>
+<polygon points="342.44,505.06 348.44,511.06 342.44,517.06 336.44,511.06" fill="#34d399" stroke="#ffffff" stroke-width="1.2"/>
+<polygon points="444.22,500.97 450.22,506.97 444.22,512.97 438.22,506.97" fill="#34d399" stroke="#ffffff" stroke-width="1.2"/>
+<polygon points="546.00,499.33 552.00,505.33 546.00,511.33 540.00,505.33" fill="#34d399" stroke="#ffffff" stroke-width="1.2"/>
+<polygon points="647.78,491.27 653.78,497.27 647.78,503.27 641.78,497.27" fill="#34d399" stroke="#ffffff" stroke-width="1.2"/>
+<polygon points="749.56,489.75 755.56,495.75 749.56,501.75 743.56,495.75" fill="#34d399" stroke="#ffffff" stroke-width="1.2"/>
+<polygon points="851.33,478.82 857.33,484.82 851.33,490.82 845.33,484.82" fill="#34d399" stroke="#ffffff" stroke-width="1.2"/>
+<polygon points="953.11,468.00 959.11,474.00 953.11,480.00 947.11,474.00" fill="#34d399" stroke="#ffffff" stroke-width="1.2"/>
+</g>
+<rect x="88" y="84" width="916" height="430" fill="none" stroke="#475569" stroke-width="1.4"/>
+<text x="546.00" y="594" text-anchor="middle" class="axis-label">Bài test — Tốc độ phát của 2 nguồn PC1 / PC2: γ₁ / γ₂ (gói/giây)</text>
+<text x="24" y="299.00" text-anchor="middle" transform="rotate(-90 24 299.00)" class="axis-label">Số gói chờ trung bình trong hàng đợi L_q (gói)</text>
+<rect x="102" y="98" width="304" height="110" rx="6" fill="#ffffff" fill-opacity="0.94" stroke="#cbd5e1" stroke-width="1.1"/>
+<line x1="114" y1="118" x2="142" y2="118" stroke="#1d4ed8" stroke-width="2.6"/>
+<circle cx="128" cy="118" r="4.2" fill="#1d4ed8" stroke="#fff" stroke-width="1.1"/>
+<text x="150" y="122" class="legend">DropTail — R5 (20 Mbps MW, cổ chai 1)</text>
+<line x1="114" y1="141" x2="142" y2="141" stroke="#60a5fa" stroke-width="2.6" stroke-dasharray="6,3"/>
+<polygon points="128,136 133,145 123,145" fill="#60a5fa" stroke="#fff" stroke-width="1"/>
+<text x="150" y="145" class="legend">DropTail — R3 (20 Mbps MW, nhánh 2)</text>
+<line x1="114" y1="164" x2="142" y2="164" stroke="#047857" stroke-width="2.6"/>
+<rect x="123.8" y="159.8" width="8.4" height="8.4" fill="#047857" stroke="#fff" stroke-width="1.1"/>
+<text x="150" y="168" class="legend">RED — R5 (20 Mbps MW, cổ chai 1)</text>
+<line x1="114" y1="187" x2="142" y2="187" stroke="#34d399" stroke-width="2.6" stroke-dasharray="6,3"/>
+<polygon points="128,182 133,187 128,192 123,187" fill="#34d399" stroke="#fff" stroke-width="1"/>
+<text x="150" y="191" class="legend">RED — R3 (20 Mbps MW, nhánh 2)</text>
+</svg>

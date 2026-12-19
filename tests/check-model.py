@@ -1,4 +1,4 @@
-"""Integration checks against the actual compiled NS-3 simulation (no extra packages)."""
+"""Integration checks against the compiled NS-3 6-router (1/2/3 branches) Open Jackson Network."""
 import argparse
 import csv
 import json
@@ -10,116 +10,140 @@ import xml.etree.ElementTree as ET
 
 
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--binary', required=True, type=Path)
+parser.add_argument(
+    "--binary",
+    default="~/ns3/ns-3.47/build/scratch/ns3.47-multipath-queue-default",
+    type=Path,
+)
 args = parser.parse_args()
 binary = args.binary.expanduser().resolve()
 env = dict(os.environ)
-env['LD_LIBRARY_PATH'] = str(binary.parent.parent / 'lib') + ':' + env.get('LD_LIBRARY_PATH', '')
+env["LD_LIBRARY_PATH"] = (
+    str(binary.parent.parent / "lib") + ":" + env.get("LD_LIBRARY_PATH", "")
+)
 
 
 def run(name, **options):
-    params = dict(duration=3, rate1='512kbps', rate2='512kbps', ber=0,
-                  animation=0, webAnim=1, pcap=0, RngRun=1)
+    params = dict(
+        queueMode="mm1",
+        totalGamma=800,
+        duration=8,
+        drainTime=1,
+        warmup=1,
+        animation=0,
+        webAnim=0,
+        pcap=0,
+        RngRun=1,
+    )
     params.update(options)
-    with tempfile.TemporaryDirectory(prefix='queue-model-') as directory:
-        process = subprocess.run([str(binary)] + [f'--{k}={v}' for k, v in params.items()],
-                                 cwd=directory, env=env, text=True, capture_output=True, timeout=45)
-        assert process.returncode == 0, f'{name}: {process.stdout}\n{process.stderr}'
+    with tempfile.TemporaryDirectory(prefix="queue-model-") as directory:
+        cmd = [str(binary)] + [f"--{k}={v}" for k, v in params.items()]
+        process = subprocess.run(
+            cmd, cwd=directory, env=env, text=True, capture_output=True, timeout=60
+        )
+        assert process.returncode == 0, f"{name}: {process.stdout}\n{process.stderr}"
         root = Path(directory)
+
         def rows(filename, key):
-            with (root / 'results' / filename).open() as stream:
+            with (root / "results" / filename).open() as stream:
                 return {row[key]: row for row in csv.DictReader(stream)}
-        result = dict(source=rows('source-results.csv', 'sourceId'),
-                      links=rows('link-results.csv', 'link'),
-                      arq=rows('arq-results.csv', 'link'))
-        if params['webAnim']:
-            result['trace'] = json.loads((root / 'results/anim-trace.json').read_text())
-        if params['animation']:
-            result['xml'] = ET.parse(root / 'multipath-queue.xml').getroot()
+
+        with (root / "results" / "network-summary.csv").open() as stream:
+            summary = next(csv.DictReader(stream))
+
+        result = dict(
+            summary=summary,
+            source=rows("source-results.csv", "sourceId"),
+            queues=rows("queue-results.csv", "queue"),
+            links=rows("link-results.csv", "link"),
+        )
+        if params["webAnim"]:
+            result["trace"] = json.loads((root / "results/anim-trace.json").read_text())
+        if params["animation"]:
+            xml_name = params.get("xmlFile", f"sim-{params['queueMode']}.xml")
+            result["xml"] = ET.parse(root / xml_name).getroot()
         return result
 
 
-def number(row, key):
-    return int(row[key])
+# 1. M/M/1 low load: exact packet conservation across all 6 routers (1/2/3 branches), 0% loss
+mm1_low = run("M/M/1 low load", queueMode="mm1", totalGamma=800, animation=1, webAnim=1)
+assert int(mm1_low["summary"]["lostPackets"]) == 0
+for row in mm1_low["source"].values():
+    assert int(row["txPackets"]) > 0
+    assert int(row["rxPackets"]) == int(row["txPackets"])
 
+links = mm1_low["links"]
+tx = lambda name: int(links[name]["txPackets"])
+assert tx("pc1_input") == tx("pc1_to_R1") + tx("pc1_to_R2_v")
+assert tx("pc2_input") == tx("pc2_to_R4") + tx("pc2_to_R2_v")
+assert tx("R1_service") == tx("pc1_to_R1")
+assert tx("R2_service") == tx("pc1_to_R2_h") + tx("pc2_to_R2_h")
+assert tx("R2_service") == tx("R2_to_R3") + tx("R2_to_R5_v")
+assert tx("R4_service") == tx("pc2_to_R4")
+assert tx("R5_service") == tx("R4_service") + tx("R2_to_R5_h")
+assert tx("R5_service") == tx("R5_to_R6") + tx("R5_to_R3_v")
+assert tx("R3_service") == tx("R2_to_R3") + tx("R5_to_R3_h")
+assert tx("R6_service") == tx("R5_to_R6")
+assert tx("to_server") == tx("R1_service") + tx("R3_service") + tx("R6_service")
+assert tx("to_server") == sum(int(r["rxPackets"]) for r in mm1_low["source"].values())
 
-clean = run('no BER', animation=1)
-for row in clean['source'].values():
-    assert number(row, 'txPackets') > 0
-    assert number(row, 'rxPackets') == number(row, 'txPackets')
-for row in clean['arq'].values():
-    assert number(row, 'errors') == number(row, 'retries') == 0
-links = clean['links']
-tx = lambda name: number(links[name], 'txPackets')
-# Conservation at actual joins/splits and the common final queue.
-assert tx('pc1_input') == tx('pc1_top') + tx('middle_input') + tx('pc1_bottom_split')
-assert tx('bottom_input') == tx('pc2_input') + tx('pc1_bottom_split')
-assert tx('top2_service') == tx('top3_input') + tx('top_to_bottom')
-assert tx('bottom2_service') == tx('middle_to_bottom2') + tx('bottom_BER')
-assert tx('bottom3_input') == tx('top_to_bottom') + tx('bottom2_service')
-assert tx('final_service') == tx('top3_service') + tx('bottom3_service')
-assert tx('final_service') == sum(number(r, 'rxPackets') for r in clean['source'].values())
-assert all(tx(name) > 0 for name in ['top3_input', 'top_to_bottom', 'middle_input', 'bottom_input'])
-trace = clean['trace']
-assert sum(n['kind'] == 0 for n in trace['nodes']) == 8
-assert sum(n['kind'] == 1 for n in trace['nodes']) == 2
-assert sum(n['kind'] == 2 for n in trace['nodes']) == 1
-assert sum(l['lossy'] for l in trace['links']) == 2
-assert len(trace['summary']) == 2
-pc2_links = {l['id'] for l in trace['links'] if l['name'] in {
-    'pc2_input', 'bottom_input', 'bottom_BER', 'bottom2_service',
-    'bottom3_input', 'bottom3_service', 'final_service'}}
-assert all(event[1] in pc2_links for event in trace['events'] if event[2] == 2)
-for snapshot in trace['snapshots']:
-    assert max(snapshot[1]) <= 100
-descriptions = {e.get('descr') for e in clean['xml'].iter('nu') if e.get('p') == 'd'}
-assert {'PC1', 'PC2', 'R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7',
-        'R8', 'Server'} <= descriptions
-print('PASS: topology, all joins, source isolation, queue limits, valid XML/JSON; BER=0 delivers all')
+trace = mm1_low["trace"]
+assert sum(n["kind"] == 0 for n in trace["nodes"]) == 6
+assert sum(n["kind"] == 1 for n in trace["nodes"]) == 2
+assert sum(n["kind"] == 2 for n in trace["nodes"]) == 1
+descriptions = {e.get("descr") for e in mm1_low["xml"].iter("nu") if e.get("p") == "d"}
+assert {"PC1", "PC2", "R1", "R2", "R3", "R4", "R5", "R6", "Server"} <= descriptions
 
-failed = run('all BER, ARQ off', ber=1, arq=0, splitTop=1, splitMiddle=0)
-for row in failed['source'].values():
-    assert number(row, 'rxPackets') == 0
-for row in failed['arq'].values():
-    assert number(row, 'errors') > 0 and number(row, 'retries') == 0
-print('PASS: BER=1 without ARQ loses all affected data')
+t_flow = float(mm1_low["summary"]["meanDelayFlowMonMs"])
+t_theory = float(mm1_low["summary"]["meanDelayMM1TheoryMs"])
+assert abs(t_flow - t_theory) / t_theory < 0.25, f"Low-load delay mismatch: {t_flow} vs {t_theory}"
+print(
+    f"PASS [1/4]: M/M/1 low load (6 routers: 1/2/3) — exact conservation, 0% loss, "
+    f"T_sim={t_flow:.2f}ms vs T_theory={t_theory:.2f}ms, valid NetAnim XML/JSON"
+)
 
-limited = run('all BER, two retries', ber=1, maxRetries=2, splitTop=1, splitMiddle=0)
-for source, branch in [('1', 'top'), ('2', 'bottom')]:
-    generated = number(limited['source'][source], 'txPackets')
-    row = limited['arq'][branch]
-    assert number(limited['source'][source], 'rxPackets') == 0
-    assert number(row, 'errors') == generated * 3
-    assert number(row, 'retries') == generated * 2
-    assert number(row, 'exhausted') == generated
-    assert number(row, 'nackSent') == number(row, 'nackReceived') == generated * 3
-    assert number(row, 'timeoutRetries') == 0
-    for suffix in ('up', 'return', 'sender') if branch == 'top' else ('down', 'return', 'sender'):
-        assert number(limited['links'][f'{branch}_nack_{suffix}'], 'rxPackets') == generated * 3
-print('PASS: physical NACK loops and exact retransmission budget (no infinite feedback)')
+# 2. DropTail under overload (Gamma=5200 > Gamma_crit ~= 4045 pps): drops only by overflow
+dt_over = run("DropTail overload", queueMode="droptail", queueSize="20p", totalGamma=5200, duration=10)
+assert int(dt_over["summary"]["windowOverflowDrops"]) > 0
+assert int(dt_over["summary"]["windowEarlyDrops"]) == 0
+assert float(dt_over["summary"]["lossPercent"]) > 10.0
+for qname, qrow in dt_over["queues"].items():
+    assert int(qrow["maxQ"]) <= 21, f"{qname} exceeded K+1: {qrow['maxQ']}"
+print(
+    f"PASS [2/4]: DropTail overload — buffer-overflow drops={dt_over['summary']['windowOverflowDrops']}, "
+    f"loss={float(dt_over['summary']['lossPercent']):.2f}%, delay={float(dt_over['summary']['meanDelayFlowMonMs']):.2f}ms"
+)
 
-for broken in ('top', 'bottom'):
-    isolated = run(f'{broken} BER only', topBer=int(broken == 'top'), bottomBer=int(broken == 'bottom'),
-                   splitTop=1, splitMiddle=0, maxRetries=0)
-    bad_source = '1' if broken == 'top' else '2'
-    good_source = '2' if broken == 'top' else '1'
-    assert number(isolated['source'][bad_source], 'rxPackets') == 0
-    good = isolated['source'][good_source]
-    assert number(good, 'rxPackets') == number(good, 'txPackets') > 0
-    assert number(isolated['arq'][broken], 'retries') == 0
-print('PASS: independent top/bottom BER settings; maxRetries=0 sends no retries')
+# 3. RED under overload: triggers early drops and keeps delay & bottleneck R5 Lq strictly below DropTail
+red_over = run(
+    "RED overload",
+    queueMode="red",
+    queueSize="20p",
+    redMinTh=5,
+    redMaxTh=15,
+    redMaxP=0.1,
+    totalGamma=5200,
+    duration=10,
+)
+assert int(red_over["summary"]["windowEarlyDrops"]) > 0
+dt_delay = float(dt_over["summary"]["meanDelayFlowMonMs"])
+red_delay = float(red_over["summary"]["meanDelayFlowMonMs"])
+assert red_delay < dt_delay, f"Expected RED delay ({red_delay}) < DropTail delay ({dt_delay})"
+assert float(red_over["queues"]["R5"]["lqMeas"]) < float(dt_over["queues"]["R5"]["lqMeas"])
+print(
+    f"PASS [3/4]: RED overload — earlyDrops={red_over['summary']['windowEarlyDrops']}, "
+    f"RED delay={red_delay:.2f}ms < DropTail delay={dt_delay:.2f}ms, "
+    f"R5 Lq={float(red_over['queues']['R5']['lqMeas']):.2f} < {float(dt_over['queues']['R5']['lqMeas']):.2f}"
+)
 
-common = dict(ber='1e-4', rate1='2Mbps', rate2='2Mbps', splitTop=1, splitMiddle=0)
-without = run('recovery baseline', arq=0, **common)
-with_arq = run('recovery ARQ', arq=1, **common)
-for source in ('1', '2'):
-    assert number(with_arq['source'][source], 'rxPackets') > number(without['source'][source], 'rxPackets')
-for row in with_arq['arq'].values():
-    assert number(row, 'retries') > 0
-print('PASS: actual ARQ increases delivery on both lossy branches')
-
-overload = run('finite queues under overload', rate1='200Mbps', rate2='200Mbps', queueSize='2p',
-               arq=0, webAnim=0)
-assert sum(number(r, 'queueDrops') for r in overload['links'].values()) > 0
-assert sum(number(r, 'lostPackets') for r in overload['source'].values()) > 0
-print('PASS: overload causes recorded finite-FIFO drops; trace-disabled run works')
+# 4. RED proactive early drop at high stable load (rho_R5 ~= 0.94, Gamma=3800 pps)
+dt_hi = run("DropTail high", queueMode="droptail", queueSize="20p", totalGamma=3800, duration=12)
+red_hi = run("RED high", queueMode="red", queueSize="20p", totalGamma=3800, duration=12)
+assert int(red_hi["summary"]["windowEarlyDrops"]) > 0
+assert float(red_hi["summary"]["meanDelayFlowMonMs"]) < float(dt_hi["summary"]["meanDelayFlowMonMs"])
+print(
+    f"PASS [4/4]: High load (rho_R5~=0.94) — RED earlyDrops={red_hi['summary']['windowEarlyDrops']}, "
+    f"RED delay={float(red_hi['summary']['meanDelayFlowMonMs']):.2f}ms < "
+    f"DropTail delay={float(dt_hi['summary']['meanDelayFlowMonMs']):.2f}ms"
+)
+print("ALL CHECKS PASSED.")

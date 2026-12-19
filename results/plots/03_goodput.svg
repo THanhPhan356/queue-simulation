@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="610" viewBox="0 0 1040 610">
+<style>
+  text { font-family: 'DejaVu Sans', 'Liberation Sans', Arial, sans-serif; fill: #1e293b; }
+  .title { font-size: 19px; font-weight: 700; }
+  .subtitle { font-size: 12.5px; fill: #475569; }
+  .axis-label { font-size: 13.5px; font-weight: 600; fill: #0f172a; }
+  .tick { font-size: 11.5px; fill: #334155; font-weight: 600; }
+  .tick-sub { font-size: 10px; fill: #64748b; }
+  .legend { font-size: 12px; fill: #1e293b; }
+  .annot { font-size: 11px; font-weight: 700; }
+</style>
+<rect width="1040" height="610" fill="#ffffff"/>
+<defs><clipPath id="plot-clip"><rect x="88" y="84" width="916" height="430"/></clipPath></defs>
+<rect x="88" y="84" width="916" height="430" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+<text x="88" y="34" class="title">So sánh Thông lượng hữu ích (Goodput) qua 9 bài test (γ₁, γ₂ tăng dần)</text>
+<text x="88" y="56" class="subtitle">Lưu lượng payload UDP nhận được tại Cloud Server (Mbps) — DropTail và RED đạt Goodput tương đương</text>
+<rect x="698.67" y="84" width="305.33" height="430" fill="#fef2f2" fill-opacity="0.55"/>
+<line x1="138.89" y1="84" x2="138.89" y2="514" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="138.89" y1="514" x2="138.89" y2="519" stroke="#64748b" stroke-width="1.2"/>
+<text x="138.89" y="534" text-anchor="middle" class="tick">TC1</text>
+<text x="138.89" y="549" text-anchor="middle" class="tick-sub">400/400</text>
+<line x1="240.67" y1="84" x2="240.67" y2="514" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="240.67" y1="514" x2="240.67" y2="519" stroke="#64748b" stroke-width="1.2"/>
+<text x="240.67" y="534" text-anchor="middle" class="tick">TC2</text>
+<text x="240.67" y="549" text-anchor="middle" class="tick-sub">1000/600</text>
+<line x1="342.44" y1="84" x2="342.44" y2="514" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="342.44" y1="514" x2="342.44" y2="519" stroke="#64748b" stroke-width="1.2"/>
+<text x="342.44" y="534" text-anchor="middle" class="tick">TC3</text>
+<text x="342.44" y="549" text-anchor="middle" class="tick-sub">800/1400</text>
+<line x1="444.22" y1="84" x2="444.22" y2="514" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="444.22" y1="514" x2="444.22" y2="519" stroke="#64748b" stroke-width="1.2"/>
+<text x="444.22" y="534" text-anchor="middle" class="tick">TC4</text>
+<text x="444.22" y="549" text-anchor="middle" class="tick-sub">1500/1500</text>
+<line x1="546.00" y1="84" x2="546.00" y2="514" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="546.00" y1="514" x2="546.00" y2="519" stroke="#64748b" stroke-width="1.2"/>
+<text x="546.00" y="534" text-anchor="middle" class="tick">TC5</text>
+<text x="546.00" y="549" text-anchor="middle" class="tick-sub">1400/1900</text>
+<line x1="647.78" y1="84" x2="647.78" y2="514" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="647.78" y1="514" x2="647.78" y2="519" stroke="#64748b" stroke-width="1.2"/>
+<text x="647.78" y="534" text-anchor="middle" class="tick">TC6</text>
+<text x="647.78" y="549" text-anchor="middle" class="tick-sub">2200/1800</text>
+<line x1="749.56" y1="84" x2="749.56" y2="514" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="749.56" y1="514" x2="749.56" y2="519" stroke="#64748b" stroke-width="1.2"/>
+<text x="749.56" y="534" text-anchor="middle" class="tick">TC7</text>
+<text x="749.56" y="549" text-anchor="middle" class="tick-sub">2000/2400</text>
+<line x1="851.33" y1="84" x2="851.33" y2="514" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="851.33" y1="514" x2="851.33" y2="519" stroke="#64748b" stroke-width="1.2"/>
+<text x="851.33" y="534" text-anchor="middle" class="tick">TC8</text>
+<text x="851.33" y="549" text-anchor="middle" class="tick-sub">2400/2600</text>
+<line x1="953.11" y1="84" x2="953.11" y2="514" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="953.11" y1="514" x2="953.11" y2="519" stroke="#64748b" stroke-width="1.2"/>
+<text x="953.11" y="534" text-anchor="middle" class="tick">TC9</text>
+<text x="953.11" y="549" text-anchor="middle" class="tick-sub">2600/3000</text>
+<line x1="88" y1="514.00" x2="1004" y2="514.00" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="83" y1="514.00" x2="88" y2="514.00" stroke="#64748b" stroke-width="1.2"/>
+<text x="78" y="518.00" text-anchor="end" class="tick">0</text>
+<line x1="88" y1="428.00" x2="1004" y2="428.00" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="83" y1="428.00" x2="88" y2="428.00" stroke="#64748b" stroke-width="1.2"/>
+<text x="78" y="432.00" text-anchor="end" class="tick">10</text>
+<line x1="88" y1="342.00" x2="1004" y2="342.00" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="83" y1="342.00" x2="88" y2="342.00" stroke="#64748b" stroke-width="1.2"/>
+<text x="78" y="346.00" text-anchor="end" class="tick">20</text>
+<line x1="88" y1="256.00" x2="1004" y2="256.00" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="83" y1="256.00" x2="88" y2="256.00" stroke="#64748b" stroke-width="1.2"/>
+<text x="78" y="260.00" text-anchor="end" class="tick">30</text>
+<line x1="88" y1="170.00" x2="1004" y2="170.00" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="83" y1="170.00" x2="88" y2="170.00" stroke="#64748b" stroke-width="1.2"/>
+<text x="78" y="174.00" text-anchor="end" class="tick">40</text>
+<line x1="88" y1="84.00" x2="1004" y2="84.00" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="83" y1="84.00" x2="88" y2="84.00" stroke="#64748b" stroke-width="1.2"/>
+<text x="78" y="88.00" text-anchor="end" class="tick">50</text>
+<line x1="698.67" y1="84" x2="698.67" y2="514" stroke="#dc2626" stroke-width="1.6" stroke-dasharray="6,4"/>
+<text x="706.67" y="104" text-anchor="start" class="annot" style="fill:#dc2626">Nút cổ chai R5 bão hòa (ρ_R5 &gt; 1)</text>
+<g clip-path="url(#plot-clip)">
+<path d="M 138.89 458.96 L 240.67 403.92 L 342.44 362.64 L 444.22 307.60 L 546.00 286.96 L 647.78 238.80 L 749.56 211.28 L 851.33 170.00 L 953.11 128.72" fill="none" stroke="#dc2626" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7,4"/>
+<path d="M 138.89 459.35 L 240.67 404.73 L 342.44 364.25 L 444.22 309.59 L 546.00 289.74 L 647.78 244.63 L 749.56 234.98 L 851.33 213.86 L 953.11 200.24" fill="none" stroke="#2563eb" stroke-width="2.9" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="138.89" cy="459.35" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
+<circle cx="240.67" cy="404.73" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
+<circle cx="342.44" cy="364.25" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
+<circle cx="444.22" cy="309.59" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
+<circle cx="546.00" cy="289.74" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
+<circle cx="647.78" cy="244.63" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
+<circle cx="749.56" cy="234.98" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
+<circle cx="851.33" cy="213.86" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
+<circle cx="953.11" cy="200.24" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
+<path d="M 138.89 459.66 L 240.67 404.49 L 342.44 362.96 L 444.22 308.53 L 546.00 288.79 L 647.78 243.92 L 749.56 235.69 L 851.33 214.46 L 953.11 200.28" fill="none" stroke="#059669" stroke-width="2.9" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="134.09" y="454.86" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
+<rect x="235.87" y="399.69" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
+<rect x="337.64" y="358.16" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
+<rect x="439.42" y="303.73" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
+<rect x="541.20" y="283.99" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
+<rect x="642.98" y="239.12" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
+<rect x="744.76" y="230.89" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
+<rect x="846.53" y="209.66" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
+<rect x="948.31" y="195.48" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
+</g>
+<rect x="88" y="84" width="916" height="430" fill="none" stroke="#475569" stroke-width="1.4"/>
+<text x="546.00" y="594" text-anchor="middle" class="axis-label">Bài test — Tốc độ phát của 2 nguồn PC1 / PC2: γ₁ / γ₂ (gói/giây)</text>
+<text x="24" y="299.00" text-anchor="middle" transform="rotate(-90 24 299.00)" class="axis-label">Thông lượng hữu ích — Goodput (Mbps)</text>
+<rect x="102" y="98" width="383" height="87" rx="6" fill="#ffffff" fill-opacity="0.94" stroke="#cbd5e1" stroke-width="1.1"/>
+<line x1="114" y1="118" x2="142" y2="118" stroke="#dc2626" stroke-width="2.6" stroke-dasharray="7,4"/>
+<text x="150" y="122" class="legend">Tổng tải phát lý tưởng (Offered Load, P_loss = 0)</text>
+<line x1="114" y1="141" x2="142" y2="141" stroke="#2563eb" stroke-width="2.6"/>
+<circle cx="128" cy="141" r="4.2" fill="#2563eb" stroke="#fff" stroke-width="1.1"/>
+<text x="150" y="145" class="legend">Mô phỏng DropTail (K = 20p)</text>
+<line x1="114" y1="164" x2="142" y2="164" stroke="#059669" stroke-width="2.6"/>
+<rect x="123.8" y="159.8" width="8.4" height="8.4" fill="#059669" stroke="#fff" stroke-width="1.1"/>
+<text x="150" y="168" class="legend">Mô phỏng RED (min_th=5, max_th=15)</text>
+</svg>

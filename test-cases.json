@@ -1,0 +1,73 @@
+{
+  "description": "Cấu hình 9 bài test với tốc độ phát (gamma1, gamma2) khác nhau và tăng dần cho mạng 6 router (3 nhánh: 1/2/3)",
+  "simulation": {
+    "duration": 14.0,
+    "drainTime": 1.0,
+    "warmup": 1.0,
+    "seeds": 2,
+    "meanPacketSizeBytes": 1000.0
+  },
+  "queue": {
+    "queueSize": "20p",
+    "redMinTh": 5.0,
+    "redMaxTh": 15.0,
+    "redMaxP": 0.1,
+    "redQw": 0.02
+  },
+  "testCases": [
+    {
+      "id": "TC1",
+      "gamma1": 400,
+      "gamma2": 400,
+      "profile": "Tải nhẹ (cân bằng)"
+    },
+    {
+      "id": "TC2",
+      "gamma1": 1000,
+      "gamma2": 600,
+      "profile": "Tải thấp–TB (lệch PC1 > PC2)"
+    },
+    {
+      "id": "TC3",
+      "gamma1": 800,
+      "gamma2": 1400,
+      "profile": "Tải trung bình (lệch PC2 > PC1)"
+    },
+    {
+      "id": "TC4",
+      "gamma1": 1500,
+      "gamma2": 1500,
+      "profile": "Tải chuẩn ổn định (cân bằng)"
+    },
+    {
+      "id": "TC5",
+      "gamma1": 1400,
+      "gamma2": 1900,
+      "profile": "Tải cao ổn định (lệch PC2 > PC1)"
+    },
+    {
+      "id": "TC6",
+      "gamma1": 2200,
+      "gamma2": 1800,
+      "profile": "Cận bão hòa (lệch PC1 > PC2)"
+    },
+    {
+      "id": "TC7",
+      "gamma1": 2000,
+      "gamma2": 2400,
+      "profile": "Quá tải vừa (lệch PC2 > PC1)"
+    },
+    {
+      "id": "TC8",
+      "gamma1": 2400,
+      "gamma2": 2600,
+      "profile": "Quá tải cao (lệch nhẹ PC2)"
+    },
+    {
+      "id": "TC9",
+      "gamma1": 2600,
+      "gamma2": 3000,
+      "profile": "Quá tải nặng (lệch PC2 > PC1)"
+    }
+  ]
+}

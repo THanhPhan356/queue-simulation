@@ -1,0 +1,2 @@
+queueMode,queueCap,redMinTh,redMaxTh,redMaxP,gammaTotalPps,offeredMbps,rhoMaxTheory,allStable,txPackets,rxPackets,lostPackets,lossPercent,goodputPps,goodputMbps,meanDelayFlowMonMs,meanDelayLittleMs,meanDelayMM1TheoryMs,meanQueueDelayMM1TheoryMs,expectedPropMs,totalNTheory,totalNMeas,windowQueueDrops,windowEarlyDrops,windowOverflowDrops
+red,20,5,15,0.1,4800,38.4,1.18656,0,19080,17310,1770,9.27673,4327.5,34.6506,4.57745,4.33352,-1,-1,0.280083,-1,18.7533,1411,1037,374

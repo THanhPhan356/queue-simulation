@@ -1,0 +1,483 @@
+diff --git i/src/animatormode.cpp w/src/animatormode.cpp
+index 47ed69b..0006d3e 100644
+--- i/src/animatormode.cpp
++++ w/src/animatormode.cpp
+@@ -397,7 +397,7 @@ AnimatorMode::initControls ()
+   m_qLcdNumber = new QLCDNumber;
+   m_qLcdNumber->setAutoFillBackground (true);
+   m_qLcdNumber->setToolTip ("Current simulation time");
+-  m_qLcdNumber->setStyleSheet ("QLCDNumber {background:black; color: black;}");
++  m_qLcdNumber->setStyleSheet ("QLCDNumber {background:#ffffff; color:#0f172a; border:1px solid #cbd5e1;}");
+   m_qLcdNumber->setDigitCount (10);
+ 
+   m_showWirelessCirclesButton = new QToolButton;
+@@ -1520,7 +1520,7 @@ AnimatorMode::dispatchEvents ()
+                 {
+                   AnimPacket * animPacket = 0;
+                   animPacket = i->first;
+-                  if (m_currentTime > animPacket->getLastBitRx ())
++                  if (m_currentTime >= animPacket->getLastBitRx ())
+                     {
+                       packetsToRemove.push_back (animPacket);
+                       continue;
+diff --git i/src/animatorscene.cpp w/src/animatorscene.cpp
+index 8967c21..7ad801d 100644
+--- i/src/animatorscene.cpp
++++ w/src/animatorscene.cpp
+@@ -31,6 +31,7 @@ AnimatorScene::AnimatorScene ():
+   m_mousePositionProxyWidget->setFlag (QGraphicsItem::ItemIgnoresTransformations);
+   m_nGridLines = GRID_LINES_DEFAULT;
+   m_showGrid = true;
++  setBackgroundBrush (QBrush (Qt::white));
+ 
+   m_sceneInfoText = new QGraphicsSimpleTextItem;
+   m_sceneInfoText->setFlag(QGraphicsItem::ItemIgnoresTransformations);
+diff --git i/src/animpacket.cpp w/src/animpacket.cpp
+index ddb12f8..0fe2683 100644
+--- i/src/animpacket.cpp
++++ w/src/animpacket.cpp
+@@ -37,7 +37,8 @@ AnimPacket::AnimPacket (uint32_t fromNodeId,
+   m_isWPacket (isWPacket),
+   m_infoText (0),
+   m_numWirelessSlots (numWirelessSlots),
+-  m_currentWirelessSlot (0)
++  m_currentWirelessSlot (0),
++  m_isDrop (false)
+ {
+   m_fromPos = AnimNodeMgr::getInstance ()->getNode (fromNodeId)->getCenter ();
+   m_toPos = AnimNodeMgr::getInstance ()->getNode (toNodeId)->getCenter ();
+@@ -45,36 +46,33 @@ AnimPacket::AnimPacket (uint32_t fromNodeId,
+   //NS_LOG_DEBUG ("ToPos:" << m_toPos);
+   m_line = QLineF (m_fromPos, m_toPos);
+   qreal propDelay = m_firstBitRx - m_firstBitTx;
+-  m_velocity = m_line.length ()/propDelay;
++  m_velocity = (propDelay > 0.0) ? (m_line.length ()/propDelay) : 0.0;
+   m_cos = cos ((360 - m_line.angle ()) * PI/180);
+   m_sin = sin ((360 - m_line.angle ()) * PI/180);
+   setVisible(false);
+   setZValue(ANIMPACKET_ZVAVLUE);
+ 
+-  m_infoText = new QGraphicsSimpleTextItem (this);
+-  if(showMetaInfo)
++  if (metaInfo.startsWith ("DROP"))
+     {
+-      m_infoText->setText ("p");
+-      m_infoText->setFlag (QGraphicsItem::ItemIgnoresTransformations);
+-
+-
+-      qreal textAngle = m_line.angle ();
+-      if(textAngle < 90)
++      m_isDrop = true;
++      if (metaInfo.contains ("RED"))
+         {
+-          textAngle = 360-textAngle;
++          m_dropLabel = QString ("RED DROP");
+         }
+-      else if (textAngle > 270)
++      else if (metaInfo.contains ("DT"))
+         {
+-          textAngle = 360-textAngle;
++          m_dropLabel = QString ("DROP TAIL");
+         }
+       else
+         {
+-          textAngle = 180-textAngle;
++          m_dropLabel = QString ("DROP");
+         }
+-      m_infoText->setTransform (QTransform().rotate (textAngle));
+-      m_infoText->setText (getMeta(metaInfo));
++      setZValue (ANIMPACKET_ZVAVLUE + 5);
+     }
+-
++  Q_UNUSED (showMetaInfo)
++  m_infoText = new QGraphicsSimpleTextItem (this);
++  m_infoText->setVisible (false);
++  m_boundingRect = QRectF (-25, -25, 50, 50);
+ }
+ 
+ AnimPacket::~AnimPacket ()
+@@ -714,19 +712,13 @@ AnimPacket::update (qreal t)
+     }
+   else
+     {
+-      if (t > getFirstBitRx ())
++      qreal span = getLastBitRx () - getFirstBitTx ();
++      if (span <= 0.0)
+         {
+-          m_head = m_toPos;
++          span = getFirstBitRx () - getFirstBitTx ();
+         }
+-      else
+-        {
+-          qreal timeElapsed = t - getFirstBitTx ();
+-          qreal distanceTravelled = m_velocity * timeElapsed;
+-          qreal x = distanceTravelled * m_cos;
+-          qreal y = distanceTravelled * m_sin;
+-          m_head = QPointF (m_fromPos.x () + x, m_fromPos.y () + y);
+-        }
+-
++      qreal frac = (span > 0.0) ? qBound (0.0, (t - getFirstBitTx ()) / span, 1.0) : 1.0;
++      m_head = m_fromPos + (m_toPos - m_fromPos) * frac;
+     }
+   //m_head = QPointF (100,100);
+   //NS_LOG_DEBUG ("m_head:" << m_head);
+@@ -745,198 +737,98 @@ AnimPacket::boundingRect () const
+ void
+ AnimPacket::paint (QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget)
+ {
+-  Q_UNUSED(option)
+-  Q_UNUSED(widget)
+-  //NS_LOG_DEBUG ("Packet Transform:" << transform());
+-  //NS_LOG_DEBUG ("Device Transform:" << painter->deviceTransform());
+-  //NS_LOG_DEBUG ("Scene Transform:" << sceneTransform());
+-  QPen p;
++  Q_UNUSED (option)
++  Q_UNUSED (widget)
++
+   QTransform viewTransform = AnimatorView::getInstance ()->transform ();
+-  painter->save ();
+-  QPainterPath arrowTailPath;
+-  arrowTailPath.moveTo (0, 0);
+-  qreal mag = getRadius ();
++  qreal scale = qMax (0.05, qAbs (viewTransform.m22 ()));
++  qreal inv = 1.0 / scale;
++  qreal hw = (m_isDrop ? 12.0 : 11.0) * inv;
++  qreal hh = (m_isDrop ? 8.5 : 7.5) * inv;
+ 
+-  qreal transformedMag = 2 * (10/viewTransform.m22 ());
+-
+-  if (!m_isWPacket)
++  QRectF nextBounds = m_isDrop
++      ? QRectF (-hw - 6.0 * inv, -hh - 6.0 * inv, 2.0 * (hw + 6.0 * inv) + 64.0 * inv, 2.0 * (hh + 6.0 * inv))
++      : QRectF (-hw - 3.0 * inv, -hh - 3.0 * inv, 2.0 * (hw + 3.0 * inv), 2.0 * (hh + 3.0 * inv));
++  if (nextBounds != m_boundingRect)
+     {
+-      qreal timeElapsed = m_currentTime - getFirstBitTx ();
+-      mag = m_velocity * timeElapsed;
+-      qreal magLbTx = 0;
+-      //NS_LOG_DEBUG ("First Bit Mag:" << mag);
+-      if (m_currentTime > getLastBitTx ())
+-        {
+-          timeElapsed = m_currentTime - getLastBitTx ();
+-          magLbTx = m_velocity * timeElapsed;
+-        }
+-      if (m_currentTime > getFirstBitRx ())
+-        {
+-          qreal fullDistance = m_velocity * (getFirstBitRx () - getFirstBitTx ());
+-          mag = fullDistance;
+-
+-        }
+-      mag -= magLbTx;
+-      //NS_LOG_DEBUG ("Mag:" << mag << " MagLbTx:" << magLbTx);
+-      arrowTailPath.lineTo (-mag, 0);
+-      arrowTailPath.addEllipse( QPointF (-mag, 0), transformedMag/10, transformedMag/10);
++      prepareGeometryChange ();
++      m_boundingRect = nextBounds;
+     }
+-  else
+-    {
+-      arrowTailPath.lineTo (-mag , 0);
+-
+-    }
+-  //arrowTailPath.addText (-mag, 0, f, "HOLA");
+-  p.setColor (Qt::blue);
+-  //p.setWidthF (0.75);
+-  p.setCosmetic (true);
+-  painter->setPen (p);
+-  painter->rotate (360 - m_line.angle ());
+-  painter->drawPath (arrowTailPath);
+-  painter->restore ();
+-
+-
+-
+-  QPolygonF arrowHeadPolygon;
+-
+-  QPainterPath arrowHeadPath;
+-  qreal arrowHeadLength = transformedMag;
+-
+-  arrowHeadPolygon << QPointF (0, 0)
+-                   << QPointF (-arrowHeadLength * cos (PI/10), -arrowHeadLength * sin (PI/10))
+-                   << QPointF (-(arrowHeadLength/2) * cos (PI/10), 0)
+-                   << QPointF (-arrowHeadLength * cos (PI/10), arrowHeadLength * sin (PI/10));
+-
+-  arrowHeadPath.lineTo (-arrowHeadLength * cos (PI/10), -arrowHeadLength * sin (PI/10));
+-  arrowHeadPath.moveTo (0, 0);
+-  arrowHeadPath.lineTo (-arrowHeadLength * cos (PI/10), arrowHeadLength * sin (PI/10));
+-  arrowHeadPath.moveTo (0, 0);
+-
+-  arrowHeadPath.moveTo (0, 0);
+-  painter->save();
+-  QPen arrowHeadPen;
+-  arrowHeadPen.setCosmetic (true);
+-  //arrowHeadPen.setWidthF (0.75);
+-
+-  QColor black (0, 0, 5, 130);
+-  arrowHeadPen.setColor (black);
+-
+-  painter->setPen(arrowHeadPen);
+-  painter->rotate (360 - m_line.angle ());
+-  QBrush brush;
+-  brush.setColor (black);
+-  brush.setStyle (Qt::SolidPattern);
+-  painter->setBrush (brush);
+-  painter->drawPolygon (arrowHeadPolygon);
+-  painter->restore ();
+-
+-
+-
+-
+-  QPainterPath path;
+-  path.moveTo (0, 0);
+-  path.addPath (arrowHeadPath);
+-  //path.moveTo (0, 0);
+-  path.addPath (arrowTailPath);
+-
+-
+-  m_boundingRect = path.boundingRect ();
+-  QTransform t;
+-  t.rotate(360 - m_line.angle ());
+-  m_boundingRect = t.mapRect (m_boundingRect);
+-
+-
+-
+-
+ 
+   painter->save ();
+-  QTransform textTransform;
+-  qreal textAngle = m_line.angle ();
+-  if(textAngle < 90)
+-    {
+-      textAngle = 360-textAngle;
+-    }
+-  else if (textAngle > 270)
+-    {
+-      textAngle = 360-textAngle;
+-    }
+-  else
+-    {
+-      textAngle = 180-textAngle;
+-    }
+-  textTransform.rotate (textAngle);
+-  QPainterPath textPath;
++  painter->setRenderHint (QPainter::Antialiasing, true);
+ 
++  if (m_isDrop)
++    {
++      // Dropped packet: bright red envelope + bold X + DROP badge falling from router
++      QPen borderPen (QColor (185, 28, 28));
++      borderPen.setWidthF (2.2);
++      borderPen.setCosmetic (true);
++      borderPen.setJoinStyle (Qt::RoundJoin);
+ 
+-  QPen p1 = painter->pen ();
+-  p1.setColor (Qt::red);
+-  p1.setStyle (Qt::SolidLine);
+-  QBrush brush2 = painter->brush ();
+-  brush2.setStyle (Qt::SolidPattern);
+-  brush2.setColor (Qt::black);
+-  p1.setWidthF (1/viewTransform.m22 ());
+-  p1.setBrush (brush2);
+-  painter->setBrush (brush2);
+-  painter->setPen (p1);
+-  painter->setTransform (m_infoText->transform ());
+-  QRectF textBoundingRect = textTransform.mapRect (textPath.boundingRect ());
++      QRectF body (-hw, -hh, 2.0 * hw, 2.0 * hh);
++      painter->setPen (borderPen);
++      painter->setBrush (QColor (254, 202, 202));
++      painter->drawRoundedRect (body, 1.5 * inv, 1.5 * inv);
++
++      QPolygonF flap;
++      flap << QPointF (-hw, -hh) << QPointF (0.0, hh * 0.25) << QPointF (hw, -hh);
++      painter->setBrush (QColor (252, 165, 165));
++      painter->drawPolygon (flap);
++
++      // Bold red X across the dropped envelope
++      QPen xPen (QColor (220, 38, 38));
++      xPen.setWidthF (2.8);
++      xPen.setCosmetic (true);
++      xPen.setCapStyle (Qt::RoundCap);
++      painter->setPen (xPen);
++      painter->drawLine (QPointF (-hw * 0.85, -hh * 0.85), QPointF (hw * 0.85, hh * 0.85));
++      painter->drawLine (QPointF (-hw * 0.85, hh * 0.85), QPointF (hw * 0.85, -hh * 0.85));
++
++      // Crisp screen-space DROP / RED DROP label beside the falling envelope
++      painter->save ();
++      painter->scale (inv, inv);
++      QFont f ("DejaVu Sans", 8, QFont::Bold);
++      painter->setFont (f);
++      QRectF badge (15.0, -9.0, m_dropLabel.length () * 6.8 + 8.0, 18.0);
++      painter->setPen (QPen (QColor (185, 28, 28), 1.2));
++      painter->setBrush (QColor (254, 242, 242));
++      painter->drawRoundedRect (badge, 4.0, 4.0);
++      painter->setPen (QColor (185, 28, 28));
++      painter->drawText (badge, Qt::AlignCenter, m_dropLabel);
++      painter->restore ();
++
++      painter->restore ();
++      return;
++    }
++
++  QPen borderPen (QColor (180, 83, 9));
++  borderPen.setWidthF (1.6);
++  borderPen.setCosmetic (true);
++  borderPen.setJoinStyle (Qt::RoundJoin);
++
++  // Envelope body
++  QRectF body (-hw, -hh, 2.0 * hw, 2.0 * hh);
++  painter->setPen (borderPen);
++  painter->setBrush (QColor (254, 243, 199));
++  painter->drawRoundedRect (body, 1.5 * inv, 1.5 * inv);
++
++  // Bottom crease lines
++  QPen creasePen (QColor (217, 119, 6));
++  creasePen.setWidthF (1.2);
++  creasePen.setCosmetic (true);
++  painter->setPen (creasePen);
++  painter->drawLine (QPointF (-hw + 0.5 * inv, hh - 0.5 * inv), QPointF (-hw * 0.25, hh * 0.05));
++  painter->drawLine (QPointF (hw - 0.5 * inv, hh - 0.5 * inv), QPointF (hw * 0.25, hh * 0.05));
++
++  // Top triangular flap
++  QPolygonF flap;
++  flap << QPointF (-hw, -hh) << QPointF (0.0, hh * 0.25) << QPointF (hw, -hh);
++  painter->setPen (borderPen);
++  painter->setBrush (QColor (253, 230, 138));
++  painter->drawPolygon (flap);
+ 
+   painter->restore ();
+-  m_boundingRect = QRectF (QPointF(qMin (m_boundingRect.left (), textBoundingRect.left ()),
+-                                  qMin (m_boundingRect.top (), textBoundingRect.top ())),
+-                          QPointF(qMax (m_boundingRect.right (), textBoundingRect.right ()),
+-                                  qMax (m_boundingRect.bottom (), textBoundingRect.bottom ())));
+-
+-
+-
+-
+-
+-  QPointF p_1;// = mapFromScene(m_line.p1());
+-  QPointF p_2;// = mapFromScene(m_line.p2());
+-  p_1 = mapFromScene(m_line.p1());
+-  p_2 = mapFromScene(m_line.p2());
+-
+-  bool leftToRight = false;
+-  if (p_1.x () < p_2.x ())
+-    {
+-      leftToRight = true;
+-
+-    }
+-
+-  if (m_isWPacket)
+-    {
+-      if (leftToRight)
+-        {
+-          QTransform tempTransform;
+-          tempTransform.rotate(360 - m_line.angle());
+-          m_infoText->setPos(tempTransform.map(QPointF(-mag * 3/4, 0)));
+-        }
+-      else
+-        {
+-          QTransform tempTransform;
+-          tempTransform.rotate(360 - m_line.angle());
+-
+-          m_infoText->setPos(tempTransform.map(QPointF(-mag / 4, 0)));
+-        }
+-    }
+-  else
+-    {
+-      if (leftToRight)
+-        {
+-          QTransform tempTransform;
+-          tempTransform.rotate(360 - m_line.angle());
+-          m_infoText->setPos(tempTransform.map(QPointF(-mag, 0)));
+-        }
+-      else
+-        {
+-          QTransform tempTransform;
+-          tempTransform.rotate(360 - m_line.angle());
+-
+-          m_infoText->setPos(tempTransform.map(QPointF(0, 0)));
+-        }
+-    }
+-
+-
+ }
+ 
+ 
+diff --git i/src/animpacket.h w/src/animpacket.h
+index b2d490e..b479ff0 100644
+--- i/src/animpacket.h
++++ w/src/animpacket.h
+@@ -424,6 +424,8 @@ private:
+   qreal m_currentTime;
+   uint8_t m_numWirelessSlots;
+   uint8_t m_currentWirelessSlot;
++  bool m_isDrop;
++  QString m_dropLabel;
+ 
+ 
+   static ArpInfo parseArp (QString metaInfo, bool & result);
+diff --git i/src/animxmlparser.cpp w/src/animxmlparser.cpp
+index b5551bc..eb6948e 100644
+--- i/src/animxmlparser.cpp
++++ w/src/animxmlparser.cpp
+@@ -237,8 +237,12 @@ Animxmlparser::doParse ()
+ 
+           if (!parsedElement.isWpacket)
+             {
+-              qreal fullDuration = parsedElement.packetrx_fbRx - parsedElement.packetrx_fbTx;
+-              uint32_t numSlots = WIRED_PACKET_SLOTS;
++              qreal fullDuration = parsedElement.packetrx_lbRx - parsedElement.packetrx_fbTx;
++              if (fullDuration <= 0.0)
++                {
++                  fullDuration = parsedElement.packetrx_fbRx - parsedElement.packetrx_fbTx;
++                }
++              uint32_t numSlots = WIRED_PACKET_SLOTS + 2;
+               qreal step = fullDuration/numSlots;
+               for (uint32_t i = 1; i <= numSlots; ++i)
+                 {
+diff --git i/src/main.cpp w/src/main.cpp
+index 2071986..92f1f62 100644
+--- i/src/main.cpp
++++ w/src/main.cpp
+@@ -6,6 +6,8 @@
+  */
+ 
+ #include "netanim.h"
++#include <QPalette>
++#include <QStyleFactory>
+ 
+ int main (int argc, char *argv[])
+ {
+@@ -28,6 +30,33 @@ int main (int argc, char *argv[])
+   QApplication app (argc, argv);
+   app.setApplicationName ("NetAnim");
+   app.setWindowIcon (QIcon (":/resources/netanim-logo.png"));
++
++  // Force crisp light theme & white canvas regardless of desktop dark mode
++  if (QStyle * fusionStyle = QStyleFactory::create ("Fusion"))
++    {
++      app.setStyle (fusionStyle);
++    }
++  QPalette lightPalette;
++  lightPalette.setColor (QPalette::Window, QColor (248, 250, 252));
++  lightPalette.setColor (QPalette::WindowText, QColor (15, 23, 42));
++  lightPalette.setColor (QPalette::Base, QColor (255, 255, 255));
++  lightPalette.setColor (QPalette::AlternateBase, QColor (241, 245, 249));
++  lightPalette.setColor (QPalette::ToolTipBase, QColor (255, 255, 255));
++  lightPalette.setColor (QPalette::ToolTipText, QColor (15, 23, 42));
++  lightPalette.setColor (QPalette::Text, QColor (15, 23, 42));
++  lightPalette.setColor (QPalette::Button, QColor (241, 245, 249));
++  lightPalette.setColor (QPalette::ButtonText, QColor (15, 23, 42));
++  lightPalette.setColor (QPalette::BrightText, QColor (220, 38, 38));
++  lightPalette.setColor (QPalette::Link, QColor (37, 99, 235));
++  lightPalette.setColor (QPalette::Highlight, QColor (37, 99, 235));
++  lightPalette.setColor (QPalette::HighlightedText, QColor (255, 255, 255));
++  app.setPalette (lightPalette);
++  app.setStyleSheet (
++      "QGraphicsView { background: #ffffff; border: 1px solid #cbd5e1; }"
++      "QToolBar { background: #f8fafc; border-bottom: 1px solid #e2e8f0; }"
++      "QTabBar::tab { background: #f1f5f9; color: #0f172a; padding: 5px 12px; }"
++      "QTabBar::tab:selected { background: #ffffff; color: #1d4ed8; font-weight: bold; }");
++
+   netanim::NetAnim netAnim;
+   return app.exec ();
+ 

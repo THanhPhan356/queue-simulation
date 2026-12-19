@@ -1,0 +1,199 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="590" viewBox="0 0 1360 590">
+<style>
+  text { font-family: 'DejaVu Sans', 'Liberation Sans', Arial, sans-serif; fill: #1e293b; }
+  .title { font-size: 20px; font-weight: 700; }
+  .subtitle { font-size: 12.5px; fill: #475569; }
+  .panel-title { font-size: 14.5px; font-weight: 700; fill: #0f172a; }
+  .axis-label { font-size: 12.5px; font-weight: 600; fill: #0f172a; }
+  .tick { font-size: 10.5px; fill: #334155; font-weight: 600; }
+  .tick-sub { font-size: 9.2px; fill: #64748b; }
+  .legend { font-size: 11.5px; fill: #1e293b; }
+</style>
+<rect width="1360" height="590" fill="#ffffff"/>
+<text x="76" y="34" class="title">So sánh riêng 2 nguồn PC1 (γ₁) và PC2 (γ₂) qua 9 bài test: DropTail vs. RED</text>
+<text x="76" y="56" class="subtitle">PC2 chịu trễ và mất gói nặng hơn PC1 rõ rệt vì 85% lưu lượng PC2 đi qua nút cổ chai R5 (so với chỉ 35% từ PC1)</text>
+<text x="76" y="78" class="panel-title">A. Độ trễ trung bình: PC1 (γ₁) vs. PC2 (γ₂)</text>
+<rect x="76" y="88" width="550" height="410" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+<rect x="442.67" y="88" width="183.33" height="410" fill="#fef2f2" fill-opacity="0.55"/>
+<line x1="106.56" y1="88" x2="106.56" y2="498" stroke="#e2e8f0" stroke-width="1"/>
+<text x="106.56" y="516" text-anchor="middle" class="tick">TC1</text>
+<text x="106.56" y="530" text-anchor="middle" class="tick-sub">400/400</text>
+<line x1="167.67" y1="88" x2="167.67" y2="498" stroke="#e2e8f0" stroke-width="1"/>
+<text x="167.67" y="516" text-anchor="middle" class="tick">TC2</text>
+<text x="167.67" y="530" text-anchor="middle" class="tick-sub">1000/600</text>
+<line x1="228.78" y1="88" x2="228.78" y2="498" stroke="#e2e8f0" stroke-width="1"/>
+<text x="228.78" y="516" text-anchor="middle" class="tick">TC3</text>
+<text x="228.78" y="530" text-anchor="middle" class="tick-sub">800/1400</text>
+<line x1="289.89" y1="88" x2="289.89" y2="498" stroke="#e2e8f0" stroke-width="1"/>
+<text x="289.89" y="516" text-anchor="middle" class="tick">TC4</text>
+<text x="289.89" y="530" text-anchor="middle" class="tick-sub">1500/1500</text>
+<line x1="351.00" y1="88" x2="351.00" y2="498" stroke="#e2e8f0" stroke-width="1"/>
+<text x="351.00" y="516" text-anchor="middle" class="tick">TC5</text>
+<text x="351.00" y="530" text-anchor="middle" class="tick-sub">1400/1900</text>
+<line x1="412.11" y1="88" x2="412.11" y2="498" stroke="#e2e8f0" stroke-width="1"/>
+<text x="412.11" y="516" text-anchor="middle" class="tick">TC6</text>
+<text x="412.11" y="530" text-anchor="middle" class="tick-sub">2200/1800</text>
+<line x1="473.22" y1="88" x2="473.22" y2="498" stroke="#e2e8f0" stroke-width="1"/>
+<text x="473.22" y="516" text-anchor="middle" class="tick">TC7</text>
+<text x="473.22" y="530" text-anchor="middle" class="tick-sub">2000/2400</text>
+<line x1="534.33" y1="88" x2="534.33" y2="498" stroke="#e2e8f0" stroke-width="1"/>
+<text x="534.33" y="516" text-anchor="middle" class="tick">TC8</text>
+<text x="534.33" y="530" text-anchor="middle" class="tick-sub">2400/2600</text>
+<line x1="595.44" y1="88" x2="595.44" y2="498" stroke="#e2e8f0" stroke-width="1"/>
+<text x="595.44" y="516" text-anchor="middle" class="tick">TC9</text>
+<text x="595.44" y="530" text-anchor="middle" class="tick-sub">2600/3000</text>
+<line x1="76" y1="498.00" x2="626" y2="498.00" stroke="#e2e8f0" stroke-width="1"/>
+<text x="68" y="502.00" text-anchor="end" class="tick">0</text>
+<line x1="76" y1="412.58" x2="626" y2="412.58" stroke="#e2e8f0" stroke-width="1"/>
+<text x="68" y="416.58" text-anchor="end" class="tick">2.5</text>
+<line x1="76" y1="327.17" x2="626" y2="327.17" stroke="#e2e8f0" stroke-width="1"/>
+<text x="68" y="331.17" text-anchor="end" class="tick">5</text>
+<line x1="76" y1="241.75" x2="626" y2="241.75" stroke="#e2e8f0" stroke-width="1"/>
+<text x="68" y="245.75" text-anchor="end" class="tick">7.5</text>
+<line x1="76" y1="156.33" x2="626" y2="156.33" stroke="#e2e8f0" stroke-width="1"/>
+<text x="68" y="160.33" text-anchor="end" class="tick">10</text>
+<line x1="442.67" y1="88" x2="442.67" y2="498" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="6,4"/>
+<path d="M 106.56 453.01 L 167.67 445.74 L 228.78 428.84 L 289.89 409.55 L 351.00 375.98 L 412.11 338.28 L 473.22 250.74 L 534.33 220.72 L 595.44 200.92" fill="none" stroke="#1d4ed8" stroke-width="2.8"/>
+<circle cx="106.56" cy="453.01" r="4.3" fill="#1d4ed8" stroke="#fff" stroke-width="1.2"/>
+<circle cx="167.67" cy="445.74" r="4.3" fill="#1d4ed8" stroke="#fff" stroke-width="1.2"/>
+<circle cx="228.78" cy="428.84" r="4.3" fill="#1d4ed8" stroke="#fff" stroke-width="1.2"/>
+<circle cx="289.89" cy="409.55" r="4.3" fill="#1d4ed8" stroke="#fff" stroke-width="1.2"/>
+<circle cx="351.00" cy="375.98" r="4.3" fill="#1d4ed8" stroke="#fff" stroke-width="1.2"/>
+<circle cx="412.11" cy="338.28" r="4.3" fill="#1d4ed8" stroke="#fff" stroke-width="1.2"/>
+<circle cx="473.22" cy="250.74" r="4.3" fill="#1d4ed8" stroke="#fff" stroke-width="1.2"/>
+<circle cx="534.33" cy="220.72" r="4.3" fill="#1d4ed8" stroke="#fff" stroke-width="1.2"/>
+<circle cx="595.44" cy="200.92" r="4.3" fill="#1d4ed8" stroke="#fff" stroke-width="1.2"/>
+<path d="M 106.56 453.09 L 167.67 445.83 L 228.78 427.78 L 289.89 408.38 L 351.00 375.65 L 412.11 345.36 L 473.22 291.12 L 534.33 270.30 L 595.44 259.15" fill="none" stroke="#047857" stroke-width="2.8"/>
+<rect x="102.36" y="448.89" width="8.4" height="8.4" fill="#047857" stroke="#fff" stroke-width="1.2"/>
+<rect x="163.47" y="441.63" width="8.4" height="8.4" fill="#047857" stroke="#fff" stroke-width="1.2"/>
+<rect x="224.58" y="423.58" width="8.4" height="8.4" fill="#047857" stroke="#fff" stroke-width="1.2"/>
+<rect x="285.69" y="404.18" width="8.4" height="8.4" fill="#047857" stroke="#fff" stroke-width="1.2"/>
+<rect x="346.80" y="371.45" width="8.4" height="8.4" fill="#047857" stroke="#fff" stroke-width="1.2"/>
+<rect x="407.91" y="341.16" width="8.4" height="8.4" fill="#047857" stroke="#fff" stroke-width="1.2"/>
+<rect x="469.02" y="286.92" width="8.4" height="8.4" fill="#047857" stroke="#fff" stroke-width="1.2"/>
+<rect x="530.13" y="266.10" width="8.4" height="8.4" fill="#047857" stroke="#fff" stroke-width="1.2"/>
+<rect x="591.24" y="254.95" width="8.4" height="8.4" fill="#047857" stroke="#fff" stroke-width="1.2"/>
+<path d="M 106.56 465.26 L 167.67 460.78 L 228.78 453.63 L 289.89 443.81 L 351.00 429.94 L 412.11 411.30 L 473.22 381.50 L 534.33 372.44 L 595.44 368.83" fill="none" stroke="#60a5fa" stroke-width="2.3" stroke-dasharray="6,3"/>
+<polygon points="106.56,460.06 111.76,469.46 101.36,469.46" fill="#60a5fa" stroke="#fff" stroke-width="1"/>
+<polygon points="167.67,455.58 172.87,464.98 162.47,464.98" fill="#60a5fa" stroke="#fff" stroke-width="1"/>
+<polygon points="228.78,448.43 233.98,457.83 223.58,457.83" fill="#60a5fa" stroke="#fff" stroke-width="1"/>
+<polygon points="289.89,438.61 295.09,448.01 284.69,448.01" fill="#60a5fa" stroke="#fff" stroke-width="1"/>
+<polygon points="351.00,424.74 356.20,434.14 345.80,434.14" fill="#60a5fa" stroke="#fff" stroke-width="1"/>
+<polygon points="412.11,406.10 417.31,415.50 406.91,415.50" fill="#60a5fa" stroke="#fff" stroke-width="1"/>
+<polygon points="473.22,376.30 478.42,385.70 468.02,385.70" fill="#60a5fa" stroke="#fff" stroke-width="1"/>
+<polygon points="534.33,367.24 539.53,376.64 529.13,376.64" fill="#60a5fa" stroke="#fff" stroke-width="1"/>
+<polygon points="595.44,363.63 600.64,373.03 590.24,373.03" fill="#60a5fa" stroke="#fff" stroke-width="1"/>
+<path d="M 106.56 465.29 L 167.67 460.83 L 228.78 453.55 L 289.89 443.86 L 351.00 429.99 L 412.11 414.87 L 473.22 397.23 L 534.33 389.33 L 595.44 387.69" fill="none" stroke="#34d399" stroke-width="2.3" stroke-dasharray="6,3"/>
+<polygon points="106.56,460.09 111.76,465.29 106.56,470.49 101.36,465.29" fill="#34d399" stroke="#fff" stroke-width="1"/>
+<polygon points="167.67,455.63 172.87,460.83 167.67,466.03 162.47,460.83" fill="#34d399" stroke="#fff" stroke-width="1"/>
+<polygon points="228.78,448.35 233.98,453.55 228.78,458.75 223.58,453.55" fill="#34d399" stroke="#fff" stroke-width="1"/>
+<polygon points="289.89,438.66 295.09,443.86 289.89,449.06 284.69,443.86" fill="#34d399" stroke="#fff" stroke-width="1"/>
+<polygon points="351.00,424.79 356.20,429.99 351.00,435.19 345.80,429.99" fill="#34d399" stroke="#fff" stroke-width="1"/>
+<polygon points="412.11,409.67 417.31,414.87 412.11,420.07 406.91,414.87" fill="#34d399" stroke="#fff" stroke-width="1"/>
+<polygon points="473.22,392.03 478.42,397.23 473.22,402.43 468.02,397.23" fill="#34d399" stroke="#fff" stroke-width="1"/>
+<polygon points="534.33,384.13 539.53,389.33 534.33,394.53 529.13,389.33" fill="#34d399" stroke="#fff" stroke-width="1"/>
+<polygon points="595.44,382.49 600.64,387.69 595.44,392.89 590.24,387.69" fill="#34d399" stroke="#fff" stroke-width="1"/>
+<rect x="76" y="88" width="550" height="410" fill="none" stroke="#475569" stroke-width="1.3"/>
+<text x="351.00" y="572" text-anchor="middle" class="axis-label">Bài test (γ₁ / γ₂ gói/giây)</text>
+<text x="26" y="293.00" text-anchor="middle" transform="rotate(-90 26 293.00)" class="axis-label">Độ trễ trung bình (ms)</text>
+<rect x="88" y="100" width="168" height="108" rx="6" fill="#ffffff" fill-opacity="0.93" stroke="#cbd5e1" stroke-width="1.1"/>
+<line x1="98" y1="120" x2="124" y2="120" stroke="#1d4ed8" stroke-width="2.5"/>
+<text x="132" y="124" class="legend">PC2 — DropTail</text>
+<line x1="98" y1="142" x2="124" y2="142" stroke="#047857" stroke-width="2.5"/>
+<text x="132" y="146" class="legend">PC2 — RED</text>
+<line x1="98" y1="164" x2="124" y2="164" stroke="#60a5fa" stroke-width="2.5" stroke-dasharray="6,3"/>
+<text x="132" y="168" class="legend">PC1 — DropTail</text>
+<line x1="98" y1="186" x2="124" y2="186" stroke="#34d399" stroke-width="2.5" stroke-dasharray="6,3"/>
+<text x="132" y="190" class="legend">PC1 — RED</text>
+<text x="756" y="78" class="panel-title">B. Tỉ lệ mất gói: PC1 (γ₁) vs. PC2 (γ₂)</text>
+<rect x="756" y="88" width="550" height="410" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+<rect x="1122.67" y="88" width="183.33" height="410" fill="#fef2f2" fill-opacity="0.55"/>
+<line x1="786.56" y1="88" x2="786.56" y2="498" stroke="#e2e8f0" stroke-width="1"/>
+<text x="786.56" y="516" text-anchor="middle" class="tick">TC1</text>
+<text x="786.56" y="530" text-anchor="middle" class="tick-sub">400/400</text>
+<line x1="847.67" y1="88" x2="847.67" y2="498" stroke="#e2e8f0" stroke-width="1"/>
+<text x="847.67" y="516" text-anchor="middle" class="tick">TC2</text>
+<text x="847.67" y="530" text-anchor="middle" class="tick-sub">1000/600</text>
+<line x1="908.78" y1="88" x2="908.78" y2="498" stroke="#e2e8f0" stroke-width="1"/>
+<text x="908.78" y="516" text-anchor="middle" class="tick">TC3</text>
+<text x="908.78" y="530" text-anchor="middle" class="tick-sub">800/1400</text>
+<line x1="969.89" y1="88" x2="969.89" y2="498" stroke="#e2e8f0" stroke-width="1"/>
+<text x="969.89" y="516" text-anchor="middle" class="tick">TC4</text>
+<text x="969.89" y="530" text-anchor="middle" class="tick-sub">1500/1500</text>
+<line x1="1031.00" y1="88" x2="1031.00" y2="498" stroke="#e2e8f0" stroke-width="1"/>
+<text x="1031.00" y="516" text-anchor="middle" class="tick">TC5</text>
+<text x="1031.00" y="530" text-anchor="middle" class="tick-sub">1400/1900</text>
+<line x1="1092.11" y1="88" x2="1092.11" y2="498" stroke="#e2e8f0" stroke-width="1"/>
+<text x="1092.11" y="516" text-anchor="middle" class="tick">TC6</text>
+<text x="1092.11" y="530" text-anchor="middle" class="tick-sub">2200/1800</text>
+<line x1="1153.22" y1="88" x2="1153.22" y2="498" stroke="#e2e8f0" stroke-width="1"/>
+<text x="1153.22" y="516" text-anchor="middle" class="tick">TC7</text>
+<text x="1153.22" y="530" text-anchor="middle" class="tick-sub">2000/2400</text>
+<line x1="1214.33" y1="88" x2="1214.33" y2="498" stroke="#e2e8f0" stroke-width="1"/>
+<text x="1214.33" y="516" text-anchor="middle" class="tick">TC8</text>
+<text x="1214.33" y="530" text-anchor="middle" class="tick-sub">2400/2600</text>
+<line x1="1275.44" y1="88" x2="1275.44" y2="498" stroke="#e2e8f0" stroke-width="1"/>
+<text x="1275.44" y="516" text-anchor="middle" class="tick">TC9</text>
+<text x="1275.44" y="530" text-anchor="middle" class="tick-sub">2600/3000</text>
+<line x1="756" y1="498.00" x2="1306" y2="498.00" stroke="#e2e8f0" stroke-width="1"/>
+<text x="748" y="502.00" text-anchor="end" class="tick">0</text>
+<line x1="756" y1="380.86" x2="1306" y2="380.86" stroke="#e2e8f0" stroke-width="1"/>
+<text x="748" y="384.86" text-anchor="end" class="tick">10</text>
+<line x1="756" y1="263.71" x2="1306" y2="263.71" stroke="#e2e8f0" stroke-width="1"/>
+<text x="748" y="267.71" text-anchor="end" class="tick">20</text>
+<line x1="756" y1="146.57" x2="1306" y2="146.57" stroke="#e2e8f0" stroke-width="1"/>
+<text x="748" y="150.57" text-anchor="end" class="tick">30</text>
+<line x1="1122.67" y1="88" x2="1122.67" y2="498" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="6,4"/>
+<path d="M 786.56 498.00 L 847.67 498.00 L 908.78 498.00 L 969.89 497.61 L 1031.00 492.54 L 1092.11 475.20 L 1153.22 364.88 L 1214.33 266.04 L 1275.44 158.59" fill="none" stroke="#1d4ed8" stroke-width="2.8"/>
+<circle cx="786.56" cy="498.00" r="4.3" fill="#1d4ed8" stroke="#fff" stroke-width="1.2"/>
+<circle cx="847.67" cy="498.00" r="4.3" fill="#1d4ed8" stroke="#fff" stroke-width="1.2"/>
+<circle cx="908.78" cy="498.00" r="4.3" fill="#1d4ed8" stroke="#fff" stroke-width="1.2"/>
+<circle cx="969.89" cy="497.61" r="4.3" fill="#1d4ed8" stroke="#fff" stroke-width="1.2"/>
+<circle cx="1031.00" cy="492.54" r="4.3" fill="#1d4ed8" stroke="#fff" stroke-width="1.2"/>
+<circle cx="1092.11" cy="475.20" r="4.3" fill="#1d4ed8" stroke="#fff" stroke-width="1.2"/>
+<circle cx="1153.22" cy="364.88" r="4.3" fill="#1d4ed8" stroke="#fff" stroke-width="1.2"/>
+<circle cx="1214.33" cy="266.04" r="4.3" fill="#1d4ed8" stroke="#fff" stroke-width="1.2"/>
+<circle cx="1275.44" cy="158.59" r="4.3" fill="#1d4ed8" stroke="#fff" stroke-width="1.2"/>
+<path d="M 786.56 498.00 L 847.67 498.00 L 908.78 498.00 L 969.89 497.45 L 1031.00 487.36 L 1092.11 469.36 L 1153.22 367.26 L 1214.33 279.79 L 1275.44 188.62" fill="none" stroke="#047857" stroke-width="2.8"/>
+<rect x="782.36" y="493.80" width="8.4" height="8.4" fill="#047857" stroke="#fff" stroke-width="1.2"/>
+<rect x="843.47" y="493.80" width="8.4" height="8.4" fill="#047857" stroke="#fff" stroke-width="1.2"/>
+<rect x="904.58" y="493.80" width="8.4" height="8.4" fill="#047857" stroke="#fff" stroke-width="1.2"/>
+<rect x="965.69" y="493.25" width="8.4" height="8.4" fill="#047857" stroke="#fff" stroke-width="1.2"/>
+<rect x="1026.80" y="483.16" width="8.4" height="8.4" fill="#047857" stroke="#fff" stroke-width="1.2"/>
+<rect x="1087.91" y="465.16" width="8.4" height="8.4" fill="#047857" stroke="#fff" stroke-width="1.2"/>
+<rect x="1149.02" y="363.06" width="8.4" height="8.4" fill="#047857" stroke="#fff" stroke-width="1.2"/>
+<rect x="1210.13" y="275.59" width="8.4" height="8.4" fill="#047857" stroke="#fff" stroke-width="1.2"/>
+<rect x="1271.24" y="184.42" width="8.4" height="8.4" fill="#047857" stroke="#fff" stroke-width="1.2"/>
+<path d="M 786.56 498.00 L 847.67 498.00 L 908.78 498.00 L 969.89 497.84 L 1031.00 495.55 L 1092.11 488.49 L 1153.22 442.07 L 1214.33 402.76 L 1275.44 357.81" fill="none" stroke="#60a5fa" stroke-width="2.3" stroke-dasharray="6,3"/>
+<polygon points="786.56,492.80 791.76,502.20 781.36,502.20" fill="#60a5fa" stroke="#fff" stroke-width="1"/>
+<polygon points="847.67,492.80 852.87,502.20 842.47,502.20" fill="#60a5fa" stroke="#fff" stroke-width="1"/>
+<polygon points="908.78,492.80 913.98,502.20 903.58,502.20" fill="#60a5fa" stroke="#fff" stroke-width="1"/>
+<polygon points="969.89,492.64 975.09,502.04 964.69,502.04" fill="#60a5fa" stroke="#fff" stroke-width="1"/>
+<polygon points="1031.00,490.35 1036.20,499.75 1025.80,499.75" fill="#60a5fa" stroke="#fff" stroke-width="1"/>
+<polygon points="1092.11,483.29 1097.31,492.69 1086.91,492.69" fill="#60a5fa" stroke="#fff" stroke-width="1"/>
+<polygon points="1153.22,436.87 1158.42,446.27 1148.02,446.27" fill="#60a5fa" stroke="#fff" stroke-width="1"/>
+<polygon points="1214.33,397.56 1219.53,406.96 1209.13,406.96" fill="#60a5fa" stroke="#fff" stroke-width="1"/>
+<polygon points="1275.44,352.61 1280.64,362.01 1270.24,362.01" fill="#60a5fa" stroke="#fff" stroke-width="1"/>
+<path d="M 786.56 498.00 L 847.67 498.00 L 908.78 498.00 L 969.89 497.77 L 1031.00 493.58 L 1092.11 485.28 L 1153.22 444.32 L 1214.33 410.20 L 1275.44 370.86" fill="none" stroke="#34d399" stroke-width="2.3" stroke-dasharray="6,3"/>
+<polygon points="786.56,492.80 791.76,498.00 786.56,503.20 781.36,498.00" fill="#34d399" stroke="#fff" stroke-width="1"/>
+<polygon points="847.67,492.80 852.87,498.00 847.67,503.20 842.47,498.00" fill="#34d399" stroke="#fff" stroke-width="1"/>
+<polygon points="908.78,492.80 913.98,498.00 908.78,503.20 903.58,498.00" fill="#34d399" stroke="#fff" stroke-width="1"/>
+<polygon points="969.89,492.57 975.09,497.77 969.89,502.97 964.69,497.77" fill="#34d399" stroke="#fff" stroke-width="1"/>
+<polygon points="1031.00,488.38 1036.20,493.58 1031.00,498.78 1025.80,493.58" fill="#34d399" stroke="#fff" stroke-width="1"/>
+<polygon points="1092.11,480.08 1097.31,485.28 1092.11,490.48 1086.91,485.28" fill="#34d399" stroke="#fff" stroke-width="1"/>
+<polygon points="1153.22,439.12 1158.42,444.32 1153.22,449.52 1148.02,444.32" fill="#34d399" stroke="#fff" stroke-width="1"/>
+<polygon points="1214.33,405.00 1219.53,410.20 1214.33,415.40 1209.13,410.20" fill="#34d399" stroke="#fff" stroke-width="1"/>
+<polygon points="1275.44,365.66 1280.64,370.86 1275.44,376.06 1270.24,370.86" fill="#34d399" stroke="#fff" stroke-width="1"/>
+<rect x="756" y="88" width="550" height="410" fill="none" stroke="#475569" stroke-width="1.3"/>
+<text x="1031.00" y="572" text-anchor="middle" class="axis-label">Bài test (γ₁ / γ₂ gói/giây)</text>
+<text x="706" y="293.00" text-anchor="middle" transform="rotate(-90 706 293.00)" class="axis-label">Tỉ lệ mất gói (%)</text>
+<rect x="768" y="100" width="168" height="108" rx="6" fill="#ffffff" fill-opacity="0.93" stroke="#cbd5e1" stroke-width="1.1"/>
+<line x1="778" y1="120" x2="804" y2="120" stroke="#1d4ed8" stroke-width="2.5"/>
+<text x="812" y="124" class="legend">PC2 — DropTail</text>
+<line x1="778" y1="142" x2="804" y2="142" stroke="#047857" stroke-width="2.5"/>
+<text x="812" y="146" class="legend">PC2 — RED</text>
+<line x1="778" y1="164" x2="804" y2="164" stroke="#60a5fa" stroke-width="2.5" stroke-dasharray="6,3"/>
+<text x="812" y="168" class="legend">PC1 — DropTail</text>
+<line x1="778" y1="186" x2="804" y2="186" stroke="#34d399" stroke-width="2.5" stroke-dasharray="6,3"/>
+<text x="812" y="190" class="legend">PC1 — RED</text>
+</svg>
