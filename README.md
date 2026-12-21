@@ -56,7 +56,7 @@ Giải hệ cân bằng lưu lượng tổng quát theo $(\gamma_1, \gamma_2)$:
 
 ## 2. Cấu hình 9 Bài Test (`test-cases.json`)
 
-Bộ 9 bài test được cấu hình khai báo trong [test-cases.json](test-cases.json) với các cặp $(\gamma_1, \gamma_2)$ khác nhau và tăng dần (xen kẽ tải cân bằng, lệch `PC1 > PC2` và lệch `PC2 > PC1`), chạy trung bình qua **2 seed**, thời lượng `14 s` (bỏ `3 s` đầu warmup):
+Bộ 9 bài test được cấu hình khai báo trong [test-cases.json](test-cases.json) với các cặp $(\gamma_1, \gamma_2)$ khác nhau và tăng dần (xen kẽ tải cân bằng, lệch `PC1 > PC2` và lệch `PC2 > PC1`), chạy trung bình qua **5 seed**, thời lượng `14 s` (bỏ `1 s` đầu warmup):
 
 | Bài test | $\gamma_1$ — PC1 (pps) | $\gamma_2$ — PC2 (pps) | Tổng $\gamma_1 + \gamma_2$ (pps) | Tải phát (Mbps) | $\lambda_5$ nút cổ chai (pps) | $\rho_5$ lý thuyết | Trạng thái M/M/1 | Đặc điểm kịch bản |
 |---|---:|---:|---:|---:|---:|---:|:---:|---|
@@ -78,53 +78,85 @@ Bộ 9 bài test được cấu hình khai báo trong [test-cases.json](test-cas
 
 | Test | ($\gamma_1, \gamma_2$) | $\rho_5$ | $T_{\text{MM1}}$ LT (ms) | $T_{\text{MM1}}$ NS-3 (ms) | $T_{\text{DropTail}}$ (ms) | $T_{\text{RED}}$ (ms) | Loss DT (%) | Loss RED (%) | Goodput DT / RED (Mbps) | $L_q$ R5 (DT / RED) |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **TC1** | (400, 400) | 0.20 | 1.07 | 1.14 | 1.14 | 1.14 | 0.00 | 0.00 | 6.35 / 6.32 | 0.05 / 0.05 |
-| **TC2** | (1000, 600) | 0.35 | 1.16 | 1.25 | 1.25 | 1.25 | 0.00 | 0.00 | 12.71 / 12.73 | 0.21 / 0.21 |
-| **TC3** | (800, 1400) | 0.61 | 1.69 | 1.76 | 1.76 | 1.78 | 0.00 | 0.00 | 17.41 / 17.56 | 0.94 / 1.00 |
-| **TC4** | (1500, 1500) | 0.74 | 2.08 | 2.10 | 2.09 | 2.10 | 0.02 | 0.03 | 23.77 / 23.89 | 2.14 / 2.20 |
-| **TC5** | (1400, 1900) | 0.87 | 3.32 | 3.11 | 2.90 | 2.90 | 0.36 | 0.68 | 26.08 / 26.19 | 4.80 / 4.74 |
-| **TC6** | (2200, 1800) | 0.95 | 6.08 | 5.73 | 3.49 | 3.34 | 1.32 | 1.70 | 31.32 / 31.41 | 7.78 / 7.22 |
-| **TC7** | (2000, 2400) | 1.13 | $\infty$ | — | 5.43 | 4.59 | 8.37 | 8.18 | 32.44 / 32.36 | 15.41 / 12.21 |
-| **TC8** | (2400, 2600) | 1.26 | $\infty$ | — | 5.83 | 4.88 | 14.20 | 13.30 | 34.90 / 34.83 | 17.79 / 13.90 |
-| **TC9** | (2600, 3000) | 1.43 | $\infty$ | — | 6.15 | 5.07 | 21.09 | 19.20 | 36.48 / 36.48 | 19.10 / 14.88 |
+| **TC1** | (400, 400) | 0.20 | 1.07 | 1.15 | 1.15 | 1.15 | 0.00 | 0.00 | 6.39 / 6.40 | 0.06 / 0.05 |
+| **TC2** | (1000, 600) | 0.35 | 1.16 | 1.26 | 1.26 | 1.26 | 0.00 | 0.00 | 12.75 / 12.83 | 0.21 / 0.21 |
+| **TC3** | (800, 1400) | 0.61 | 1.69 | 1.78 | 1.78 | 1.79 | 0.00 | 0.00 | 17.54 / 17.68 | 0.98 / 0.99 |
+| **TC4** | (1500, 1500) | 0.74 | 2.08 | 2.11 | 2.11 | 2.12 | 0.02 | 0.04 | 23.93 / 24.00 | 2.16 / 2.19 |
+| **TC5** | (1400, 1900) | 0.87 | 3.32 | 3.17 | 2.96 | 2.92 | 0.39 | 0.63 | 26.22 / 26.33 | 4.90 / 4.69 |
+| **TC6** | (2200, 1800) | 0.95 | 6.08 | 5.90 | 3.54 | 3.38 | 1.38 | 1.76 | 31.49 / 31.54 | 7.96 / 7.23 |
+| **TC7** | (2000, 2400) | 1.13 | $\infty$ | — | 5.43 | 4.62 | 8.54 | 8.30 | 32.53 / 32.49 | 15.39 / 12.25 |
+| **TC8** | (2400, 2600) | 1.26 | $\infty$ | — | 5.83 | 4.90 | 14.23 | 13.38 | 34.98 / 34.95 | 17.74 / 13.91 |
+| **TC9** | (2600, 3000) | 1.43 | $\infty$ | — | 6.15 | 5.09 | 21.08 | 19.22 | 36.56 / 36.52 | 19.11 / 14.87 |
 
 ### 3.2. Độ trễ trung bình toàn mạng
 
 ![So sánh độ trễ trung bình toàn mạng](results/plots/01_mean_delay.png)
 
-- `TC1–TC4`: Lý thuyết M/M/1, NS-3 M/M/1, DropTail và RED trùng sát nhau (`1.07–2.10 ms`), xác nhận mô phỏng khớp giải tích.
-- `TC5–TC6`: M/M/1 tăng dựng đứng lên `6.08 ms`, trong khi đệm hữu hạn $K=20$ giữ trễ ở mức `3.34–3.49 ms`.
-- `TC7–TC9`: M/M/1 phân kỳ ($\to \infty$); **RED giảm ~16–18% độ trễ so với DropTail** (`5.07 ms` so với `6.15 ms` tại `TC9`).
-- **Nguyên nhân sai số giữa lý thuyết M/M/1 và NS-3 (`TC1–TC6`):** Trên NS-3, mỗi gói tin **giữ nguyên kích thước qua mọi hop** (ví dụ `R2 → R5 → R6`), nên thời gian phục vụ giữa các router nối tiếp có tương quan — vi phạm nhẹ giả định độc lập kích thước gói (**Kleinrock Independence**) của định lý Jackson lý tưởng. Kết hợp với thời lượng mô phỏng hữu hạn và dao động mẫu qua 2 seed, độ trễ M/M/1 trên NS-3 lệch nhẹ so với giải tích (~1–8% ở `TC1–TC6`, ví dụ `5.73 ms` vs `6.08 ms` tại `TC6`), trong khi vẫn bám sát xu hướng lý thuyết.
+- `TC1–TC4`: Lý thuyết M/M/1, NS-3 M/M/1, DropTail và RED trùng sát nhau (`1.07–2.12 ms`), xác nhận mô phỏng khớp giải tích.
+- `TC5–TC6`: M/M/1 tăng dựng đứng lên `6.08 ms`, trong khi đệm hữu hạn $K=20$ giữ trễ ở mức `3.38–3.54 ms`.
+- `TC7–TC9`: M/M/1 phân kỳ ($\to \infty$); **RED giảm ~15–17% độ trễ so với DropTail** (`5.09 ms` so với `6.15 ms` tại `TC9`).
+- **Nguyên nhân sai số giữa lý thuyết M/M/1 và NS-3 (`TC1–TC6`):** Trên NS-3, mỗi gói tin **giữ nguyên kích thước qua mọi hop** (ví dụ `R2 → R5 → R6`), nên thời gian phục vụ giữa các router nối tiếp có tương quan — vi phạm nhẹ giả định độc lập kích thước gói (**Kleinrock Independence**) của định lý Jackson lý tưởng. Kết hợp với thời lượng mô phỏng hữu hạn và dao động mẫu qua 5 seed, độ trễ M/M/1 trên NS-3 lệch nhẹ so với giải tích (~1–8% ở `TC1–TC6`, ví dụ `5.90 ms` vs `6.08 ms` tại `TC6`), trong khi vẫn bám sát xu hướng lý thuyết.
 
 ### 3.3. Tỉ lệ mất gói (Packet Loss Ratio)
 
 ![So sánh tỉ lệ mất gói](results/plots/02_packet_loss.png)
 
 - `TC1–TC4`: Hầu như không mất gói (`~0%`).
-- `TC5–TC6`: **RED chủ động hủy sớm** khi hàng đợi vượt `min_th = 5`, nên tỉ lệ rớt của RED nhỉnh hơn DropTail (`0.68%` vs `0.36%` ở `TC5`; `1.70%` vs `1.32%` ở `TC6`).
-- `TC7–TC9`: Với nguồn UDP không hồi tiếp tốc độ, khi quá tải cả DropTail và RED đều rớt mạnh (`~8% → 21%`) do bị ràng buộc bởi cân bằng lưu lượng tại nút cổ chai `R5` ($(\lambda_5 - \mu_5)/\lambda_5$). Mức chênh nhẹ (`19.20%` vs `21.09%` tại `TC9`, trong khi Goodput bằng nhau `36.48 Mbps`) chủ yếu do dao động kích thước gói hàm mũ với 2 seed; lợi ích cốt lõi của RED ở vùng này là **giảm ~16–18% độ trễ nhờ ghìm $L_q < max_{th}$ mà không đánh đổi Goodput**, không phải giảm tỉ lệ mất gói.
+- `TC5–TC6`: **RED chủ động hủy sớm** khi hàng đợi vượt `min_th = 5`, nên tỉ lệ rớt của RED nhỉnh hơn DropTail (`0.63%` vs `0.39%` ở `TC5`; `1.76%` vs `1.38%` ở `TC6`).
+- `TC7–TC9`: Với nguồn UDP không hồi tiếp tốc độ, khi quá tải cả DropTail và RED đều rớt mạnh (`~8.3% → 21.1%`) do bị ràng buộc bởi cân bằng lưu lượng tại nút cổ chai `R5` ($(\lambda_5 - \mu_5)/\lambda_5$). Dù Goodput theo byte gần như bằng nhau (`36.56` vs `36.52 Mbps` tại `TC9`), tỉ lệ rớt *theo số gói* của RED thấp hơn nhẹ (`19.22%` vs `21.08%`, tức `4523` vs `4414 pps` qua được) vì `RedQueueDisc` của NS-3 đánh trọng số xác suất hủy theo kích thước gói (ưu tiên hủy gói lớn); lợi ích cốt lõi của RED ở vùng này vẫn là **giảm ~15–17% độ trễ nhờ ghìm $L_q < max_{th}$ mà không đánh đổi Goodput**.
 
 ### 3.4. Thông lượng hữu ích (Goodput)
 
 ![So sánh thông lượng hữu ích](results/plots/03_goodput.png)
 
-- Đường **DropTail** và **RED** gần như **trùng khít hoàn toàn** qua cả 9 bài test (`36.48 Mbps` tại `TC9`) $\Rightarrow$ RED giảm sâu độ trễ mà **không đánh đổi thông lượng**.
-- Sau `TC6`, Goodput tách khỏi đường tải phát lý tưởng do `R5` bão hòa 20 Mbps; tuy nhiên vẫn tăng nhẹ từ `32.4` lên `36.48 Mbps` nhờ nhánh quang `R1` (1 Gbps) và nhánh `R2 → R3` còn dư băng thông.
+- Đường **DropTail** và **RED** gần như **trùng khít hoàn toàn** qua cả 9 bài test (`36.56` vs `36.52 Mbps` tại `TC9`) $\Rightarrow$ RED giảm sâu độ trễ mà **không đánh đổi thông lượng**.
+- Sau `TC6`, Goodput tách khỏi đường tải phát lý tưởng do `R5` bão hòa 20 Mbps; tuy nhiên vẫn tăng nhẹ từ `32.5` lên `36.56 Mbps` nhờ nhánh quang `R1` (1 Gbps) và nhánh `R2 → R3` còn dư băng thông.
 
 ### 3.5. Chiều dài hàng đợi trung bình $L_q$ tại nút cổ chai `R5` (& `R3`)
 
 ![Chiều dài hàng đợi tại nút cổ chai R5 và R3](results/plots/04_bottleneck_queues.png)
 
 - `R3` luôn thấp (`< 2.3 gói`), xác nhận **`R5` là nút cổ chai chi phối toàn mạng**.
-- Khi quá tải (`TC7–TC9`), **DropTail** để hàng đợi `R5` đầy sát trần `K = 20` (`15.4 → 19.1 gói`), còn **RED** ghìm hàng đợi trung bình nằm dưới ngưỡng `max_th = 15` (`12.2 → 14.9 gói`) — nguyên nhân trực tiếp giúp RED giảm trễ.
+- Khi quá tải (`TC7–TC9`), **DropTail** để hàng đợi `R5` đầy sát trần `K = 20` (`15.4 → 19.1 gói`), còn **RED** ghìm hàng đợi trung bình nằm dưới ngưỡng `max_th = 15` (`12.3 → 14.9 gói`) — nguyên nhân trực tiếp giúp RED giảm trễ.
 
 ### 3.6. So sánh riêng 2 nguồn `PC1` ($\gamma_1$) và `PC2` ($\gamma_2$)
 
 ![So sánh riêng PC1 và PC2 dưới DropTail và RED](results/plots/05_pc1_vs_pc2.png)
 
-- Do **85% lưu lượng của `PC2`** đổ vào nút cổ chai `R5` (so với chỉ **35% từ `PC1`**), `PC2` chịu trễ và mất gói nặng gấp **~2.3 lần `PC1`** khi quá tải (`TC9` DropTail: `PC2` trễ `8.70 ms` / mất `28.97%` vs `PC1` trễ `3.78 ms` / mất `11.97%`).
-- `PC2` cũng là nguồn hưởng lợi rõ rệt nhất từ RED (giảm trễ từ `8.70 ms` xuống `6.99 ms` tại `TC9`, tiết kiệm `1.71 ms`).
+- Do **85% lưu lượng của `PC2`** đổ vào nút cổ chai `R5` (so với chỉ **35% từ `PC1`**), `PC2` chịu trễ và mất gói nặng gấp **~2.3–2.4 lần `PC1`** khi quá tải (`TC9` DropTail: `PC2` trễ `8.70 ms` / mất `29.05%` vs `PC1` trễ `3.78 ms` / mất `11.87%`).
+- `PC2` cũng là nguồn hưởng lợi rõ rệt nhất từ RED (giảm trễ từ `8.70 ms` xuống `7.00 ms` tại `TC9`, tiết kiệm `1.70 ms`).
+
+### 3.7. Khảo sát dung lượng bộ đệm $K$ (Bufferbloat — `TC8`)
+
+![Khảo sát dung lượng bộ đệm K tại TC8](results/plots/06_buffer_sensitivity.png)
+
+| $K$ (gói) | Delay DT / RED (ms) | Loss DT / RED (%) | Goodput DT / RED (Mbps) | $L_q$ R5 DT / RED |
+|---:|---:|---:|---:|---:|
+| **10** | 3.60 / 3.45 | 15.10 / 14.88 | 34.71 / 34.72 | 8.19 / 7.56 |
+| **20** | 5.83 / 4.90 | 14.23 / 13.38 | 34.98 / 34.95 | 17.74 / 13.91 |
+| **40** | 10.50 / 4.80 | 14.19 / 13.10 | 35.00 / 34.89 | 37.74 / 13.56 |
+| **60** | 15.11 / 4.80 | 14.05 / 13.10 | 35.02 / 34.89 | 57.74 / 13.56 |
+
+- Minh họa rõ hiện tượng **bufferbloat**: tăng $K$ từ `10 → 60` khiến độ trễ DropTail tăng vọt **4.2×** (`3.60 → 15.11 ms`, `Lq R5` từ `8.19 → 57.74`), trong khi Goodput gần như đi ngang (`34.71 → 35.02 Mbps`, chỉ +`0.31 Mbps`).
+- **RED** ghìm chặt `Lq R5 ≈ 13.6–13.9 gói` bất chấp kích thước đệm lớn (`K = 20, 40, 60`), giữ độ trễ ổn định ở `4.80–4.90 ms` (**giảm 68% độ trễ** so với DropTail tại `K = 60`).
+
+### 3.8. Khảo sát ngưỡng RED (`TC6` & `TC8`, $K = 20\text{ gói}$)
+
+![Khảo sát tham số ngưỡng RED](results/plots/07_red_thresholds.png)
+
+| Bài test | Cấu hình | Delay (ms) | Loss (%) | Goodput (Mbps) | $L_q$ R5 | Early / Overflow Drops R5 |
+|---|---|---:|---:|---:|---:|---:|
+| **TC6** | RED gắt (2/10, 0.2) | 2.93 | 2.80 | 31.17 | 5.47 | 1213 / 40 |
+| **TC6** | RED chuẩn (5/15, 0.1) | 3.38 | 1.76 | 31.54 | 7.23 | 478 / 316 |
+| **TC6** | RED lỏng (10/18, 0.05) | 3.56 | 1.46 | 31.65 | 7.99 | 74 / 585 |
+| **TC6** | DropTail (K=20p) | 3.54 | 1.38 | 31.49 | 7.96 | 0 / 628 |
+| **TC8** | RED gắt (2/10, 0.2) | 3.78 | 13.64 | 34.66 | 9.08 | 7360 / 127 |
+| **TC8** | RED chuẩn (5/15, 0.1) | 4.90 | 13.38 | 34.95 | 13.91 | 5779 / 1604 |
+| **TC8** | RED lỏng (10/18, 0.05) | 5.68 | 14.08 | 35.03 | 17.13 | 2512 / 5253 |
+| **TC8** | DropTail (K=20p) | 5.83 | 14.23 | 34.98 | 17.74 | 0 / 7872 |
+
+- **RED gắt (`2/10, 0.2`)** cho trễ thấp nhất (`2.93 / 3.78 ms`) nhưng hủy sớm quá mạnh ở cận bão hòa `TC6` (`2.80%` loss, giảm nhẹ Goodput); **RED lỏng (`10/18, 0.05`)** can thiệp rất muộn (chỉ `74` early drop tại `TC6`) nên hành xử gần giống DropTail.
+- **RED chuẩn (`5/15, 0.1`)** là điểm cân bằng hợp lý nhất: giữ loss `TC6` thấp (`1.76%`), Goodput cao (`31.54 / 34.95 Mbps`) và vẫn giảm rõ độ trễ ở vùng quá tải (`4.90 ms` vs `5.83 ms` tại `TC8`).
 
 ---
 
@@ -139,23 +171,25 @@ queue-simulation/
 │   ├── topology.h / .cc         # Dựng topo 6 router, đường truyền, QueueDisc và định tuyến tĩnh
 │   ├── metrics.h / .cc          # QueueMetricsTracker, giải tích M/M/1 và xuất CSV/FlowMonitor
 │   └── animation.h / .cc        # AnimRecorder (JSON/JS) và NetAnimSession (icon, drop burst)
-├── test-cases.json              # Cấu hình 9 bài test (γ₁, γ₂ tăng dần & lệch tải)
-├── run_experiment.py            # Tự động chạy sweep 9 bài test × 3 chế độ, tính M/M/1 & vẽ 5 biểu đồ
+├── test-cases.json              # Cấu hình 9 bài test (γ₁, γ₂) và khảo sát độ nhạy (K, ngưỡng RED)
+├── run_experiment.py            # Tự động chạy sweep 5 seed + khảo sát độ nhạy, tính M/M/1 & vẽ 7 biểu đồ
 ├── draw_topology.py             # Sinh sơ đồ mạng vuông góc 90° (SVG + PNG)
 ├── run-sim.sh / run-sim.ps1     # Script biên dịch & chạy nhanh 1 kịch bản đơn lẻ
-├── tests/check-model.py         # Bộ kiểm thử tích hợp (4/4 test: cân bằng lưu lượng, M/M/1, DropTail, RED)
+├── tests/check-model.py         # Bộ kiểm thử tích hợp (5/5 test: cân bằng lưu lượng, M/M/1, DropTail, RED, tải lệch)
 ├── sim-mm1.xml                  # File hoạt ảnh NetAnim riêng cho kịch bản M/M/1 (ổn định, không nghẽn)
 ├── sim-droptail.xml             # File hoạt ảnh NetAnim riêng cho DropTail (hiển thị gói DROP TAIL)
 ├── sim-red.xml                  # File hoạt ảnh NetAnim riêng cho RED (hiển thị gói RED DROP)
 ├── netanim-icons/               # Icon PC, Server và trạng thái hàng đợi (bình thường / cảnh báo / rớt gói)
 ├── netanim-patch/               # Bản vá NetAnim (nền sáng mặc định, chuyển động gói mượt, hoạt ảnh rớt gói)
 └── results/
-    ├── experiment-summary.md    # Bảng tổng hợp Markdown cho 9 bài test
-    ├── sweep-results.csv        # Dữ liệu toàn mạng (9 bài test × 3 chế độ)
+    ├── experiment-summary.md    # Bảng tổng hợp Markdown (9 bài test + khảo sát K & ngưỡng RED)
+    ├── sweep-results.csv        # Dữ liệu toàn mạng (9 bài test × 3 chế độ, 5 seed)
     ├── sweep-per-router.csv     # Dữ liệu chi tiết từng router R1–R6
     ├── sweep-per-source.csv     # Dữ liệu tách riêng nguồn PC1 và PC2
+    ├── sensitivity-buffer-k.csv # Khảo sát dung lượng bộ đệm K (bufferbloat tại TC8)
+    ├── sensitivity-red-thresholds.csv # Khảo sát ngưỡng RED tại TC6 & TC8 (K = 20p)
     ├── theory-mm1-*.csv         # Bảng giải tích lý thuyết M/M/1
-    └── plots/                   # Ảnh sơ đồ topo (00_) và 5 biểu đồ so sánh (01_..05_, PNG + SVG)
+    └── plots/                   # Ảnh sơ đồ topo (00_) và 7 biểu đồ so sánh (01_..07_, PNG + SVG)
 ```
 
 ---
@@ -173,13 +207,13 @@ python3 draw_topology.py
 ./run-sim.sh "--queueMode=droptail --gamma1=2400 --gamma2=2400 --duration=6"  # -> sim-droptail.xml
 ./run-sim.sh "--queueMode=red --gamma1=2400 --gamma2=2400 --duration=6"       # -> sim-red.xml
 
-# 3. Chạy toàn bộ 9 bài test trong test-cases.json (xuất CSV + experiment-summary.md + 5 biểu đồ)
+# 3. Chạy toàn bộ 9 bài test + khảo sát K/ngưỡng RED (5 seed, xuất CSV + summary + 7 biểu đồ)
 python3 run_experiment.py --config test-cases.json --outDir results
 
-#    Hoặc chỉ vẽ lại 5 biểu đồ từ CSV đã có:
+#    Hoặc chỉ vẽ lại 7 biểu đồ từ CSV đã có:
 python3 run_experiment.py --config test-cases.json --outDir results --plotsOnly
 
-# 4. Chạy kiểm thử tích hợp (4/4 test)
+# 4. Chạy kiểm thử tích hợp (5/5 test)
 python3 tests/check-model.py --binary ~/ns3/ns-3.47/build/scratch/multipath-queue/ns3.47-multipath-queue-default
 
 # 5. Mở hoạt ảnh trực quan trên NetAnim (nạp sim-mm1.xml, sim-droptail.xml hoặc sim-red.xml)

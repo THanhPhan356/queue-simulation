@@ -97,7 +97,7 @@ t_flow = float(mm1_low["summary"]["meanDelayFlowMonMs"])
 t_theory = float(mm1_low["summary"]["meanDelayMM1TheoryMs"])
 assert abs(t_flow - t_theory) / t_theory < 0.25, f"Low-load delay mismatch: {t_flow} vs {t_theory}"
 print(
-    f"PASS [1/4]: M/M/1 low load (6 routers: 1/2/3) — exact conservation, 0% loss, "
+    f"PASS [1/5]: M/M/1 low load (6 routers: 1/2/3) — exact conservation, 0% loss, "
     f"T_sim={t_flow:.2f}ms vs T_theory={t_theory:.2f}ms, valid NetAnim XML/JSON"
 )
 
@@ -109,7 +109,7 @@ assert float(dt_over["summary"]["lossPercent"]) > 10.0
 for qname, qrow in dt_over["queues"].items():
     assert int(qrow["maxQ"]) <= 21, f"{qname} exceeded K+1: {qrow['maxQ']}"
 print(
-    f"PASS [2/4]: DropTail overload — buffer-overflow drops={dt_over['summary']['windowOverflowDrops']}, "
+    f"PASS [2/5]: DropTail overload — buffer-overflow drops={dt_over['summary']['windowOverflowDrops']}, "
     f"loss={float(dt_over['summary']['lossPercent']):.2f}%, delay={float(dt_over['summary']['meanDelayFlowMonMs']):.2f}ms"
 )
 
@@ -130,7 +130,7 @@ red_delay = float(red_over["summary"]["meanDelayFlowMonMs"])
 assert red_delay < dt_delay, f"Expected RED delay ({red_delay}) < DropTail delay ({dt_delay})"
 assert float(red_over["queues"]["R5"]["lqMeas"]) < float(dt_over["queues"]["R5"]["lqMeas"])
 print(
-    f"PASS [3/4]: RED overload — earlyDrops={red_over['summary']['windowEarlyDrops']}, "
+    f"PASS [3/5]: RED overload — earlyDrops={red_over['summary']['windowEarlyDrops']}, "
     f"RED delay={red_delay:.2f}ms < DropTail delay={dt_delay:.2f}ms, "
     f"R5 Lq={float(red_over['queues']['R5']['lqMeas']):.2f} < {float(dt_over['queues']['R5']['lqMeas']):.2f}"
 )
@@ -141,8 +141,45 @@ red_hi = run("RED high", queueMode="red", queueSize="20p", totalGamma=3800, dura
 assert int(red_hi["summary"]["windowEarlyDrops"]) > 0
 assert float(red_hi["summary"]["meanDelayFlowMonMs"]) < float(dt_hi["summary"]["meanDelayFlowMonMs"])
 print(
-    f"PASS [4/4]: High load (rho_R5~=0.94) — RED earlyDrops={red_hi['summary']['windowEarlyDrops']}, "
+    f"PASS [4/5]: High load (rho_R5~=0.94) — RED earlyDrops={red_hi['summary']['windowEarlyDrops']}, "
     f"RED delay={float(red_hi['summary']['meanDelayFlowMonMs']):.2f}ms < "
     f"DropTail delay={float(dt_hi['summary']['meanDelayFlowMonMs']):.2f}ms"
+)
+
+# 5. Asymmetric load (gamma1=1600, gamma2=3000): PC2 routes 85% through R5 vs PC1's 35%
+dt_asym = run(
+    "DropTail asymmetric",
+    queueMode="droptail",
+    queueSize="20p",
+    totalGamma=0,
+    gamma1=1600,
+    gamma2=3000,
+    duration=10,
+)
+red_asym = run(
+    "RED asymmetric",
+    queueMode="red",
+    queueSize="20p",
+    redMinTh=5,
+    redMaxTh=15,
+    redMaxP=0.1,
+    totalGamma=0,
+    gamma1=1600,
+    gamma2=3000,
+    duration=10,
+)
+dt_pc1_d = float(dt_asym["source"]["1"]["meanDelayMs"])
+dt_pc2_d = float(dt_asym["source"]["2"]["meanDelayMs"])
+dt_pc1_l = float(dt_asym["source"]["1"]["lossPercent"])
+dt_pc2_l = float(dt_asym["source"]["2"]["lossPercent"])
+red_pc2_d = float(red_asym["source"]["2"]["meanDelayMs"])
+assert dt_pc2_d > dt_pc1_d, f"Expected PC2 delay ({dt_pc2_d}) > PC1 delay ({dt_pc1_d})"
+assert dt_pc2_l > dt_pc1_l, f"Expected PC2 loss ({dt_pc2_l}) > PC1 loss ({dt_pc1_l})"
+assert red_pc2_d < dt_pc2_d, f"Expected RED PC2 delay ({red_pc2_d}) < DT PC2 delay ({dt_pc2_d})"
+print(
+    f"PASS [5/5]: Asymmetric load (gamma1=1600, gamma2=3000) — "
+    f"PC2 delay={dt_pc2_d:.2f}ms > PC1={dt_pc1_d:.2f}ms, "
+    f"PC2 loss={dt_pc2_l:.2f}% > PC1={dt_pc1_l:.2f}%, "
+    f"RED PC2 delay={red_pc2_d:.2f}ms < DT={dt_pc2_d:.2f}ms"
 )
 print("ALL CHECKS PASSED.")

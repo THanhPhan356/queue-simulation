@@ -11,6 +11,7 @@ Zero external Python dependencies (uses stdlib + rsvg-convert for PNG output).
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import csv
 import json
 import math
@@ -250,6 +251,25 @@ def format_tick(val: float) -> str:
     return f"{val:.2f}".rstrip("0").rstrip(".")
 
 
+def render_svg_to_png(svg_path: Path) -> None:
+    """Render an SVG file to a 2x PNG using rsvg-convert (or PyMuPDF fallback)."""
+    png_path = svg_path.with_suffix(".png")
+    rsvg = shutil.which("rsvg-convert")
+    if rsvg:
+        subprocess.run([rsvg, "-z", "2", "-o", str(png_path), str(svg_path)], check=True)
+        return
+    try:
+        import pymupdf  # type: ignore[import-not-found]
+    except ImportError:
+        return
+    doc = pymupdf.open(str(svg_path))
+    try:
+        pix = doc[0].get_pixmap(matrix=pymupdf.Matrix(2, 2))
+        pix.save(str(png_path))
+    finally:
+        doc.close()
+
+
 def write_categorical_svg_chart(
     svg_path: Path,
     title: str,
@@ -485,9 +505,7 @@ def write_categorical_svg_chart(
     svg_path.parent.mkdir(parents=True, exist_ok=True)
     svg_path.write_text("\n".join(parts), encoding="utf-8")
 
-    rsvg = shutil.which("rsvg-convert")
-    if rsvg:
-        subprocess.run([rsvg, "-z", "2", "-o", str(svg_path.with_suffix(".png")), str(svg_path)], check=True)
+    render_svg_to_png(svg_path)
 
 
 def write_pc1_vs_pc2_chart(
@@ -608,9 +626,222 @@ def write_pc1_vs_pc2_chart(
     parts.append("</svg>")
     svg_path.parent.mkdir(parents=True, exist_ok=True)
     svg_path.write_text("\n".join(parts), encoding="utf-8")
-    rsvg = shutil.which("rsvg-convert")
-    if rsvg:
-        subprocess.run([rsvg, "-z", "2", "-o", str(svg_path.with_suffix(".png")), str(svg_path)], check=True)
+    render_svg_to_png(svg_path)
+
+
+def write_buffer_sensitivity_chart(
+    svg_path: Path,
+    buffer_rows: List[Dict[str, object]],
+    test_id: str,
+    gamma1: float,
+    gamma2: float,
+) -> None:
+    """Two-panel chart showing Bufferbloat: Delay & Goodput vs buffer capacity K."""
+    caps = sorted({int(float(r["queueCap"])) for r in buffer_rows})
+    width, height = 1360, 560
+    mt, mb = 88, 86
+    ph = height - mt - mb
+    panels = [
+        dict(ml=78, pw=548, title="A. Độ trễ đầu-cuối trung bình theo K", ylabel="Độ trễ trung bình (ms)", key="meanDelayFlowMonMs", step=2.0),
+        dict(ml=756, pw=548, title="B. Thông lượng hữu ích (Goodput) theo K", ylabel="Goodput (Mbps)", key="goodputMbps", step=5.0),
+    ]
+    n = len(caps)
+    cap_to_idx = {c: idx for idx, c in enumerate(caps)}
+
+    def get_pts(mode: str, key: str) -> List[Tuple[float, float]]:
+        pts = [
+            (float(cap_to_idx[int(float(r["queueCap"]))]), float(r[key]))
+            for r in buffer_rows
+            if str(r["queueMode"]) == mode
+        ]
+        return sorted(pts)
+
+    parts: List[str] = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
+        "<style>",
+        "  text { font-family: 'DejaVu Sans', 'Liberation Sans', Arial, sans-serif; fill: #1e293b; }",
+        "  .title { font-size: 20px; font-weight: 700; }",
+        "  .subtitle { font-size: 12.5px; fill: #475569; }",
+        "  .panel-title { font-size: 14.5px; font-weight: 700; fill: #0f172a; }",
+        "  .axis-label { font-size: 12.5px; font-weight: 600; fill: #0f172a; }",
+        "  .tick { font-size: 10.5px; fill: #334155; font-weight: 600; }",
+        "  .legend { font-size: 11.5px; fill: #1e293b; }",
+        "  .val-label { font-size: 10px; font-weight: 600; }",
+        "</style>",
+        f'<rect width="{width}" height="{height}" fill="#ffffff"/>',
+        f'<text x="78" y="34" class="title">Khảo sát dung lượng bộ đệm K tại {xml_escape(test_id)} (γ₁={int(gamma1)}, γ₂={int(gamma2)} pps — Hiện tượng Bufferbloat)</text>',
+        '<text x="78" y="56" class="subtitle">Tăng K khiến độ trễ DropTail tăng mạnh trong khi Goodput gần như đi ngang; RED ghìm độ trễ dưới ngưỡng max_th</text>',
+    ]
+
+    for panel in panels:
+        ml, pw, key, step = int(panel["ml"]), int(panel["pw"]), str(panel["key"]), float(panel["step"])
+        series = [
+            dict(label="DropTail (FifoQueueDisc)", points=get_pts("droptail", key), color="#2563eb", marker="circle"),
+            dict(label="RED (RedQueueDisc)", points=get_pts("red", key), color="#059669", marker="square"),
+        ]
+        all_y = [y for s in series for _, y in s["points"]]  # type: ignore[misc]
+        ymax = max(step * 4, math.ceil((max(all_y) * 1.22) / step) * step)
+        ymin = 0.0
+        if key == "goodputMbps":
+            ymin = max(0.0, math.floor((min(all_y) - 3.0) / 5.0) * 5.0)
+            ymax = max(ymin + 10.0, math.ceil((max(all_y) + 3.0) / 5.0) * 5.0)
+        yticks = nice_ticks(ymin, ymax, 6)
+
+        def sx(idx: float) -> float:
+            return ml + ((idx + 0.5) / max(1, n)) * pw
+
+        def sy(y: float) -> float:
+            return mt + ph - ((y - ymin) / max(1e-9, ymax - ymin)) * ph
+
+        parts.append(f'<text x="{ml}" y="{mt - 10}" class="panel-title">{xml_escape(str(panel["title"]))}</text>')
+        parts.append(f'<rect x="{ml}" y="{mt}" width="{pw}" height="{ph}" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>')
+
+        for idx, cap in enumerate(caps):
+            px = sx(idx)
+            parts.append(f'<line x1="{px:.2f}" y1="{mt}" x2="{px:.2f}" y2="{mt + ph}" stroke="#e2e8f0" stroke-width="1"/>')
+            parts.append(f'<text x="{px:.2f}" y="{mt + ph + 20}" text-anchor="middle" class="tick">{cap}p</text>')
+
+        for y in yticks:
+            py = sy(y)
+            parts.append(f'<line x1="{ml}" y1="{py:.2f}" x2="{ml + pw}" y2="{py:.2f}" stroke="#e2e8f0" stroke-width="1"/>')
+            parts.append(f'<text x="{ml - 8}" y="{py + 4:.2f}" text-anchor="end" class="tick">{format_tick(y)}</text>')
+
+        for s_idx, s in enumerate(series):
+            pts = s["points"]  # type: ignore[assignment]
+            color = str(s["color"])
+            d = " ".join(f"{'M' if i == 0 else 'L'} {sx(x):.2f} {sy(y):.2f}" for i, (x, y) in enumerate(pts))
+            parts.append(f'<path d="{d}" fill="none" stroke="{color}" stroke-width="2.9"/>')
+            for x, y in pts:
+                px, py = sx(x), sy(y)
+                if s["marker"] == "circle":
+                    parts.append(f'<circle cx="{px:.2f}" cy="{py:.2f}" r="5.0" fill="{color}" stroke="#fff" stroke-width="1.2"/>')
+                else:
+                    parts.append(f'<rect x="{px - 4.6:.2f}" y="{py - 4.6:.2f}" width="9.2" height="9.2" fill="{color}" stroke="#fff" stroke-width="1.2"/>')
+                dy = -10 if s_idx == 0 else 18
+                parts.append(f'<text x="{px:.2f}" y="{py + dy:.2f}" text-anchor="middle" fill="{color}" class="val-label">{y:.2f}</text>')
+
+        parts.append(f'<rect x="{ml}" y="{mt}" width="{pw}" height="{ph}" fill="none" stroke="#475569" stroke-width="1.3"/>')
+        parts.append(f'<text x="{ml + pw / 2:.2f}" y="{height - 20}" text-anchor="middle" class="axis-label">Dung lượng bộ đệm K (gói)</text>')
+        parts.append(f'<text x="{ml - 52}" y="{mt + ph / 2:.2f}" text-anchor="middle" transform="rotate(-90 {ml - 52} {mt + ph / 2:.2f})" class="axis-label">{xml_escape(str(panel["ylabel"]))}</text>')
+
+        lx, ly, lw, lh = ml + 12, mt + 12, 200, 58
+        parts.append(f'<rect x="{lx}" y="{ly}" width="{lw}" height="{lh}" rx="6" fill="#ffffff" fill-opacity="0.93" stroke="#cbd5e1" stroke-width="1.1"/>')
+        for idx, s in enumerate(series):
+            cy = ly + 20 + idx * 22
+            color = str(s["color"])
+            parts.append(f'<line x1="{lx + 10}" y1="{cy}" x2="{lx + 36}" y2="{cy}" stroke="{color}" stroke-width="2.7"/>')
+            parts.append(f'<text x="{lx + 44}" y="{cy + 4}" class="legend">{xml_escape(str(s["label"]))}</text>')
+
+    parts.append("</svg>")
+    svg_path.parent.mkdir(parents=True, exist_ok=True)
+    svg_path.write_text("\n".join(parts), encoding="utf-8")
+    render_svg_to_png(svg_path)
+
+
+def write_red_threshold_chart(
+    svg_path: Path,
+    red_rows: List[Dict[str, object]],
+    queue_cap: int,
+) -> None:
+    """Two-panel grouped bar chart comparing RED threshold profiles vs DropTail at TC6 & TC8."""
+    categories = [
+        ("aggressive", "RED gắt", "(2/10, 0.2)"),
+        ("standard", "RED chuẩn", "(5/15, 0.1)"),
+        ("relaxed", "RED lỏng", "(10/18, 0.05)"),
+        ("droptail", "DropTail", f"(K={queue_cap}p)"),
+    ]
+    cat_ids = [c[0] for c in categories]
+    test_ids = []
+    for r in red_rows:
+        tid = str(r["testId"])
+        if tid not in test_ids:
+            test_ids.append(tid)
+
+    width, height = 1360, 570
+    mt, mb = 88, 92
+    ph = height - mt - mb
+    panels = [
+        dict(ml=78, pw=548, title="A. Độ trễ đầu-cuối trung bình (ms)", ylabel="Độ trễ trung bình (ms)", key="meanDelayFlowMonMs", step=2.0),
+        dict(ml=756, pw=548, title="B. Tỉ lệ mất gói (%)", ylabel="Tỉ lệ mất gói (%)", key="lossPercent", step=5.0),
+    ]
+    t_colors = ["#0ea5e9", "#dc2626"]
+    t_labels = {
+        "TC6": "TC6 (ρ₅ = 0.95 — Cận bão hòa)",
+        "TC8": "TC8 (ρ₅ = 1.26 — Quá tải cao)",
+    }
+
+    lookup = {(str(r["testId"]), str(r["profileId"])): r for r in red_rows}
+    parts: List[str] = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
+        "<style>",
+        "  text { font-family: 'DejaVu Sans', 'Liberation Sans', Arial, sans-serif; fill: #1e293b; }",
+        "  .title { font-size: 20px; font-weight: 700; }",
+        "  .subtitle { font-size: 12.5px; fill: #475569; }",
+        "  .panel-title { font-size: 14.5px; font-weight: 700; fill: #0f172a; }",
+        "  .axis-label { font-size: 12.5px; font-weight: 600; fill: #0f172a; }",
+        "  .tick { font-size: 10.5px; fill: #334155; font-weight: 600; }",
+        "  .tick-sub { font-size: 9.5px; fill: #64748b; }",
+        "  .legend { font-size: 11.5px; fill: #1e293b; }",
+        "  .val-label { font-size: 9.5px; font-weight: 700; fill: #1e293b; }",
+        "</style>",
+        f'<rect width="{width}" height="{height}" fill="#ffffff"/>',
+        f'<text x="78" y="34" class="title">Khảo sát tham số ngưỡng RED (min_th / max_th / max_p) tại K = {queue_cap}p</text>',
+        '<text x="78" y="56" class="subtitle">Cấu hình chuẩn (5/15, 0.1) cân bằng giữa độ trễ thấp và tỉ lệ mất gói ổn định so với RED gắt (2/10) và lỏng (10/18)</text>',
+    ]
+
+    for panel in panels:
+        ml, pw, key, step = int(panel["ml"]), int(panel["pw"]), str(panel["key"]), float(panel["step"])
+        all_y = [float(r[key]) for r in red_rows]
+        ymax = max(step * 4, math.ceil((max(all_y) * 1.28) / step) * step)
+        yticks = nice_ticks(0.0, ymax, 6)
+
+        def sy(y: float) -> float:
+            return mt + ph - (y / ymax) * ph
+
+        parts.append(f'<text x="{ml}" y="{mt - 10}" class="panel-title">{xml_escape(str(panel["title"]))}</text>')
+        parts.append(f'<rect x="{ml}" y="{mt}" width="{pw}" height="{ph}" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>')
+
+        for y in yticks:
+            py = sy(y)
+            parts.append(f'<line x1="{ml}" y1="{py:.2f}" x2="{ml + pw}" y2="{py:.2f}" stroke="#e2e8f0" stroke-width="1"/>')
+            parts.append(f'<text x="{ml - 8}" y="{py + 4:.2f}" text-anchor="end" class="tick">{format_tick(y)}</text>')
+
+        group_w = pw / len(cat_ids)
+        bar_w = min(44.0, (group_w * 0.68) / max(1, len(test_ids)))
+        for c_idx, (cid, lbl1, lbl2) in enumerate(categories):
+            cx = ml + (c_idx + 0.5) * group_w
+            total_bw = bar_w * len(test_ids) + (len(test_ids) - 1) * 6.0
+            start_x = cx - total_bw / 2.0
+            for t_idx, tid in enumerate(test_ids):
+                row = lookup.get((tid, cid))
+                if not row:
+                    continue
+                val = float(row[key])
+                bx = start_x + t_idx * (bar_w + 6.0)
+                by = sy(val)
+                bh = max(0.0, mt + ph - by)
+                color = t_colors[t_idx % len(t_colors)]
+                parts.append(f'<rect x="{bx:.2f}" y="{by:.2f}" width="{bar_w:.2f}" height="{bh:.2f}" rx="2" fill="{color}" fill-opacity="0.88"/>')
+                parts.append(f'<text x="{bx + bar_w / 2:.2f}" y="{by - 5:.2f}" text-anchor="middle" class="val-label">{val:.2f}</text>')
+            parts.append(f'<text x="{cx:.2f}" y="{mt + ph + 19}" text-anchor="middle" class="tick">{xml_escape(lbl1)}</text>')
+            parts.append(f'<text x="{cx:.2f}" y="{mt + ph + 33}" text-anchor="middle" class="tick-sub">{xml_escape(lbl2)}</text>')
+
+        parts.append(f'<rect x="{ml}" y="{mt}" width="{pw}" height="{ph}" fill="none" stroke="#475569" stroke-width="1.3"/>')
+        parts.append(f'<text x="{ml + pw / 2:.2f}" y="{height - 18}" text-anchor="middle" class="axis-label">Cấu hình hàng đợi</text>')
+        parts.append(f'<text x="{ml - 52}" y="{mt + ph / 2:.2f}" text-anchor="middle" transform="rotate(-90 {ml - 52} {mt + ph / 2:.2f})" class="axis-label">{xml_escape(str(panel["ylabel"]))}</text>')
+
+        lx, ly, lw, lh = ml + 12, mt + 10, 255, 58
+        parts.append(f'<rect x="{lx}" y="{ly}" width="{lw}" height="{lh}" rx="6" fill="#ffffff" fill-opacity="0.93" stroke="#cbd5e1" stroke-width="1.1"/>')
+        for t_idx, tid in enumerate(test_ids):
+            cy = ly + 20 + t_idx * 22
+            color = t_colors[t_idx % len(t_colors)]
+            parts.append(f'<rect x="{lx + 10}" y="{cy - 7}" width="18" height="12" rx="2" fill="{color}" fill-opacity="0.88"/>')
+            parts.append(f'<text x="{lx + 36}" y="{cy + 4}" class="legend">{xml_escape(t_labels.get(tid, tid))}</text>')
+
+    parts.append("</svg>")
+    svg_path.parent.mkdir(parents=True, exist_ok=True)
+    svg_path.write_text("\n".join(parts), encoding="utf-8")
+    render_svg_to_png(svg_path)
 
 
 def generate_all_plots(
@@ -778,6 +1009,8 @@ def write_markdown_summary(
     sweep_rows: List[Dict[str, object]],
     per_source_rows: List[Dict[str, object]],
     per_router_rows: List[Dict[str, object]],
+    buffer_rows: Optional[List[Dict[str, object]]] = None,
+    red_rows: Optional[List[Dict[str, object]]] = None,
 ) -> None:
     by_key = {(str(r["testId"]), str(r["queueMode"])): r for r in sweep_rows}
     src_key = {(str(r["testId"]), str(r["queueMode"]), int(r["sourceId"])): r for r in per_source_rows}
@@ -843,6 +1076,40 @@ def write_markdown_summary(
             f'{float(d2["lossPercent"]):.2f} / {float(r2["lossPercent"]):.2f} |'
         )
 
+    if buffer_rows:
+        buf_key = {(int(float(r["queueCap"])), str(r["queueMode"])): r for r in buffer_rows}
+        caps = sorted({int(float(r["queueCap"])) for r in buffer_rows})
+        lines += [
+            "",
+            "## 4. Khảo sát dung lượng bộ đệm K (Bufferbloat — TC8)",
+            "",
+            "| K (gói) | Delay DT / RED (ms) | Loss DT / RED (%) | Goodput DT / RED (Mbps) | Lq R5 DT / RED |",
+            "|---:|---:|---:|---:|---:|",
+        ]
+        for cap in caps:
+            dt_b, rd_b = buf_key[(cap, "droptail")], buf_key[(cap, "red")]
+            lines.append(
+                f'| **{cap}** | {float(dt_b["meanDelayFlowMonMs"]):.2f} / {float(rd_b["meanDelayFlowMonMs"]):.2f} | '
+                f'{float(dt_b["lossPercent"]):.2f} / {float(rd_b["lossPercent"]):.2f} | '
+                f'{float(dt_b["goodputMbps"]):.2f} / {float(rd_b["goodputMbps"]):.2f} | '
+                f'{float(dt_b["r5LqMeas"]):.2f} / {float(rd_b["r5LqMeas"]):.2f} |'
+            )
+
+    if red_rows:
+        lines += [
+            "",
+            "## 5. Khảo sát ngưỡng RED (TC6 & TC8, K = 20p)",
+            "",
+            "| Bài test | Cấu hình | Delay (ms) | Loss (%) | Goodput (Mbps) | Lq R5 | Early / Overflow Drops R5 |",
+            "|---|---|---:|---:|---:|---:|---:|",
+        ]
+        for r in red_rows:
+            lines.append(
+                f'| **{r["testId"]}** | {r["profileLabel"]} | {float(r["meanDelayFlowMonMs"]):.2f} | '
+                f'{float(r["lossPercent"]):.2f} | {float(r["goodputMbps"]):.2f} | '
+                f'{float(r["r5LqMeas"]):.2f} | {float(r["r5EarlyDrops"]):.0f} / {float(r["r5OverflowDrops"]):.0f} |'
+            )
+
     out_md.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -863,6 +1130,7 @@ def main() -> int:
     parser.add_argument("--outDir", type=Path, default=Path("results"), help="Output directory")
     parser.add_argument("--seeds", type=int, default=0, help="Override RNG seeds count from config")
     parser.add_argument("--duration", type=float, default=0.0, help="Override duration from config")
+    parser.add_argument("--jobs", type=int, default=min(8, os.cpu_count() or 1), help="Parallel NS-3 workers")
     parser.add_argument("--plotsOnly", action="store_true", help="Regenerate plots from existing CSVs")
     args = parser.parse_args()
 
@@ -944,6 +1212,11 @@ def main() -> int:
     sweep_csv = out_dir / "sweep-results.csv"
     per_router_csv = out_dir / "sweep-per-router.csv"
     per_source_csv = out_dir / "sweep-per-source.csv"
+    buffer_csv = out_dir / "sensitivity-buffer-k.csv"
+    red_csv = out_dir / "sensitivity-red-thresholds.csv"
+    sens_cfg: Dict[str, object] = cfg.get("sensitivity", {})
+    buffer_rows: List[Dict[str, object]] = []
+    red_rows: List[Dict[str, object]] = []
 
     if args.plotsOnly:
         with sweep_csv.open() as f:
@@ -952,6 +1225,12 @@ def main() -> int:
             per_router_rows = list(csv.DictReader(f))
         with per_source_csv.open() as f:
             per_source_rows = list(csv.DictReader(f))
+        if buffer_csv.exists():
+            with buffer_csv.open() as f:
+                buffer_rows = list(csv.DictReader(f))
+        if red_csv.exists():
+            with red_csv.open() as f:
+                red_rows = list(csv.DictReader(f))
     else:
         binary = args.binary.expanduser().resolve()
         if not binary.exists():
@@ -1024,8 +1303,47 @@ def main() -> int:
             ("droptail", test_cases),
             ("red", test_cases),
         ]
-        total_runs = sum(len(tcs) for _, tcs in modes_schedule) * seeds
+        jobs = max(1, args.jobs)
+        main_tasks: List[Tuple[int, str, Dict[str, object], int]] = []
+        task_idx = 0
+        for mode, mode_cases in modes_schedule:
+            for tc in mode_cases:
+                for seed in range(1, seeds + 1):
+                    main_tasks.append((task_idx, mode, tc, seed))
+                    task_idx += 1
+
+        total_runs = len(main_tasks)
+        print(f"Running {total_runs} main sweep simulations across {jobs} worker(s)...", flush=True)
+
+        def _exec_main(task: Tuple[int, str, Dict[str, object], int]):
+            idx, mode, tc, seed = task
+            g1, g2 = float(tc["gamma1"]), float(tc["gamma2"])
+            res = run_ns3_single(
+                binary=binary,
+                env=env,
+                queue_mode=mode,
+                gamma1=g1,
+                gamma2=g2,
+                queue_size=queue_size,
+                red_min_th=red_min_th,
+                red_max_th=red_max_th,
+                red_max_p=red_max_p,
+                red_qw=red_qw,
+                duration=duration,
+                drain_time=drain_time,
+                warmup=warmup,
+                rng_run=seed,
+            )
+            return idx, mode, str(tc["id"]), seed, res
+
+        grouped_results: Dict[Tuple[str, str], List[Tuple[Dict[str, str], List[Dict[str, str]], List[Dict[str, str]]]]] = {}
         done = 0
+        with ThreadPoolExecutor(max_workers=jobs) as pool:
+            for idx, mode, tid, seed, res in pool.map(_exec_main, main_tasks):
+                done += 1
+                grouped_results.setdefault((mode, tid), []).append(res)
+                if done % max(1, jobs) == 0 or done == total_runs:
+                    print(f"  Main sweep progress: {done}/{total_runs} (last: {tid} {mode} s={seed})", flush=True)
 
         for mode, mode_cases in modes_schedule:
             for tc in mode_cases:
@@ -1035,29 +1353,7 @@ def main() -> int:
                 q_samples_by_router: Dict[str, List[Dict[str, str]]] = {r: [] for r in ROUTER_ORDER}
                 src_samples_by_id: Dict[int, List[Dict[str, str]]] = {1: [], 2: []}
 
-                for seed in range(1, seeds + 1):
-                    done += 1
-                    print(
-                        f"[{done:02d}/{total_runs:02d}] {tid} mode={mode:<8s} "
-                        f"gamma1={g1:5.0f}, gamma2={g2:5.0f} (seed={seed})...",
-                        flush=True,
-                    )
-                    net_row, q_rows, src_rows = run_ns3_single(
-                        binary=binary,
-                        env=env,
-                        queue_mode=mode,
-                        gamma1=g1,
-                        gamma2=g2,
-                        queue_size=queue_size,
-                        red_min_th=red_min_th,
-                        red_max_th=red_max_th,
-                        red_max_p=red_max_p,
-                        red_qw=red_qw,
-                        duration=duration,
-                        drain_time=drain_time,
-                        warmup=warmup,
-                        rng_run=seed,
-                    )
+                for net_row, q_rows, src_rows in grouped_results[(mode, tid)]:
                     net_samples.append(net_row)
                     for qr in q_rows:
                         q_samples_by_router[qr["queue"]].append(qr)
@@ -1118,7 +1414,162 @@ def main() -> int:
             w.writeheader()
             w.writerows(per_source_rows)
 
-    # ---- Step 2: Generate 5 comparison plots + Markdown summary report ----
+        # ---- Step 1b: Optional Sensitivity Sweeps (Buffer K & RED Thresholds) ----
+        if "bufferSweep" in sens_cfg:
+            bs = sens_cfg["bufferSweep"]  # type: ignore[assignment]
+            b_tid = str(bs["testId"])
+            b_g1, b_g2 = float(bs["gamma1"]), float(bs["gamma2"])
+            b_caps = [int(c) for c in bs["capacities"]]
+            b_overrides: Dict[str, Dict[str, float]] = bs.get("redOverrides", {})
+            buf_tasks = []
+            for cap in b_caps:
+                for mode in ("droptail", "red"):
+                    ov = b_overrides.get(str(cap), {}) if mode == "red" else {}
+                    r_min = float(ov.get("minTh", red_min_th))
+                    r_max = float(ov.get("maxTh", red_max_th))
+                    r_p = float(ov.get("maxP", red_max_p))
+                    for seed in range(1, seeds + 1):
+                        buf_tasks.append((cap, mode, r_min, r_max, r_p, seed))
+
+            print(f"Running {len(buf_tasks)} buffer-K sensitivity simulations...", flush=True)
+
+            def _exec_buf(t):
+                cap, mode, r_min, r_max, r_p, seed = t
+                res = run_ns3_single(
+                    binary=binary,
+                    env=env,
+                    queue_mode=mode,
+                    gamma1=b_g1,
+                    gamma2=b_g2,
+                    queue_size=f"{cap}p",
+                    red_min_th=r_min,
+                    red_max_th=r_max,
+                    red_max_p=r_p,
+                    red_qw=red_qw,
+                    duration=duration,
+                    drain_time=drain_time,
+                    warmup=warmup,
+                    rng_run=seed,
+                )
+                return cap, mode, r_min, r_max, r_p, res
+
+            buf_grouped: Dict[Tuple[int, str], Tuple[float, float, float, List[Tuple[Dict[str, str], Dict[str, str]]]]] = {}
+            with ThreadPoolExecutor(max_workers=jobs) as pool:
+                for cap, mode, r_min, r_max, r_p, (net_row, q_rows, _) in pool.map(_exec_buf, buf_tasks):
+                    r5 = next(q for q in q_rows if q["queue"] == "R5")
+                    entry = buf_grouped.setdefault((cap, mode), (r_min, r_max, r_p, []))
+                    entry[3].append((net_row, r5))
+
+            for cap in b_caps:
+                for mode in ("droptail", "red"):
+                    r_min, r_max, r_p, samples = buf_grouped[(cap, mode)]
+                    n_s = len(samples)
+                    buffer_rows.append(
+                        dict(
+                            testId=b_tid,
+                            gamma1Pps=b_g1,
+                            gamma2Pps=b_g2,
+                            queueMode=mode,
+                            queueCap=cap,
+                            redMinTh=r_min if mode == "red" else 0.0,
+                            redMaxTh=r_max if mode == "red" else 0.0,
+                            redMaxP=r_p if mode == "red" else 0.0,
+                            seeds=n_s,
+                            meanDelayFlowMonMs=sum(float(n["meanDelayFlowMonMs"]) for n, _ in samples) / n_s,
+                            lossPercent=sum(float(n["lossPercent"]) for n, _ in samples) / n_s,
+                            goodputMbps=sum(float(n["goodputMbps"]) for n, _ in samples) / n_s,
+                            r5LqMeas=sum(float(q["lqMeas"]) for _, q in samples) / n_s,
+                            r5EarlyDrops=sum(float(q["earlyDrops"]) for _, q in samples) / n_s,
+                            r5OverflowDrops=sum(float(q["overflowDrops"]) for _, q in samples) / n_s,
+                        )
+                    )
+            with buffer_csv.open("w", newline="") as f:
+                w = csv.DictWriter(f, fieldnames=list(buffer_rows[0].keys()))
+                w.writeheader()
+                w.writerows(buffer_rows)
+
+        if "redThresholdSweep" in sens_cfg:
+            rs = sens_cfg["redThresholdSweep"]  # type: ignore[assignment]
+            rs_qsize = str(rs["queueSize"])
+            rs_qcap = int(rs_qsize.rstrip("p"))
+            tc_map = {str(tc["id"]): tc for tc in test_cases}
+            rs_profiles = list(rs["profiles"]) + [
+                dict(id="droptail", label=f"DropTail (K={rs_qsize})", mode="droptail", minTh=0.0, maxTh=0.0, maxP=0.0)
+            ]
+            rs_tasks = []
+            for tid in rs["testIds"]:
+                tc = tc_map[str(tid)]
+                g1, g2 = float(tc["gamma1"]), float(tc["gamma2"])
+                for prof in rs_profiles:
+                    pmode = str(prof.get("mode", "red"))
+                    for seed in range(1, seeds + 1):
+                        rs_tasks.append((str(tid), g1, g2, prof, pmode, seed))
+
+            print(f"Running {len(rs_tasks)} RED threshold sensitivity simulations...", flush=True)
+
+            def _exec_red(t):
+                tid, g1, g2, prof, pmode, seed = t
+                r_min = float(prof["minTh"]) if pmode == "red" else red_min_th
+                r_max = float(prof["maxTh"]) if pmode == "red" else red_max_th
+                r_p = float(prof["maxP"]) if pmode == "red" else red_max_p
+                res = run_ns3_single(
+                    binary=binary,
+                    env=env,
+                    queue_mode=pmode,
+                    gamma1=g1,
+                    gamma2=g2,
+                    queue_size=rs_qsize,
+                    red_min_th=r_min,
+                    red_max_th=r_max,
+                    red_max_p=r_p,
+                    red_qw=red_qw,
+                    duration=duration,
+                    drain_time=drain_time,
+                    warmup=warmup,
+                    rng_run=seed,
+                )
+                return tid, g1, g2, prof, pmode, res
+
+            red_grouped: Dict[Tuple[str, str], List[Tuple[Dict[str, str], Dict[str, str]]]] = {}
+            with ThreadPoolExecutor(max_workers=jobs) as pool:
+                for tid, g1, g2, prof, pmode, (net_row, q_rows, _) in pool.map(_exec_red, rs_tasks):
+                    r5 = next(q for q in q_rows if q["queue"] == "R5")
+                    red_grouped.setdefault((tid, str(prof["id"])), []).append((net_row, r5))
+
+            for tid in rs["testIds"]:
+                tc = tc_map[str(tid)]
+                g1, g2 = float(tc["gamma1"]), float(tc["gamma2"])
+                for prof in rs_profiles:
+                    pmode = str(prof.get("mode", "red"))
+                    samples = red_grouped[(str(tid), str(prof["id"]))]
+                    n_s = len(samples)
+                    red_rows.append(
+                        dict(
+                            testId=str(tid),
+                            gamma1Pps=g1,
+                            gamma2Pps=g2,
+                            profileId=str(prof["id"]),
+                            profileLabel=str(prof["label"]),
+                            queueMode=pmode,
+                            queueCap=rs_qcap,
+                            redMinTh=float(prof["minTh"]) if pmode == "red" else 0.0,
+                            redMaxTh=float(prof["maxTh"]) if pmode == "red" else 0.0,
+                            redMaxP=float(prof["maxP"]) if pmode == "red" else 0.0,
+                            seeds=n_s,
+                            meanDelayFlowMonMs=sum(float(n["meanDelayFlowMonMs"]) for n, _ in samples) / n_s,
+                            lossPercent=sum(float(n["lossPercent"]) for n, _ in samples) / n_s,
+                            goodputMbps=sum(float(n["goodputMbps"]) for n, _ in samples) / n_s,
+                            r5LqMeas=sum(float(q["lqMeas"]) for _, q in samples) / n_s,
+                            r5EarlyDrops=sum(float(q["earlyDrops"]) for _, q in samples) / n_s,
+                            r5OverflowDrops=sum(float(q["overflowDrops"]) for _, q in samples) / n_s,
+                        )
+                    )
+            with red_csv.open("w", newline="") as f:
+                w = csv.DictWriter(f, fieldnames=list(red_rows[0].keys()))
+                w.writeheader()
+                w.writerows(red_rows)
+
+    # ---- Step 2: Generate comparison plots + Markdown summary report ----
     generate_all_plots(
         plots_dir=plots_dir,
         test_cases=test_cases,
@@ -1130,14 +1581,31 @@ def main() -> int:
         red_max_th=red_max_th,
         red_max_p=red_max_p,
     )
+    if buffer_rows:
+        write_buffer_sensitivity_chart(
+            plots_dir / "06_buffer_sensitivity.svg",
+            buffer_rows,
+            str(buffer_rows[0]["testId"]),
+            float(buffer_rows[0]["gamma1Pps"]),
+            float(buffer_rows[0]["gamma2Pps"]),
+        )
+    if red_rows:
+        write_red_threshold_chart(
+            plots_dir / "07_red_thresholds.svg",
+            red_rows,
+            int(float(red_rows[0]["queueCap"])),
+        )
     write_markdown_summary(
         out_dir / "experiment-summary.md",
         test_cases,
         sweep_rows,
         per_source_rows,
         per_router_rows,
+        buffer_rows=buffer_rows or None,
+        red_rows=red_rows or None,
     )
-    print(f"\nSaved CSVs + experiment-summary.md to {out_dir}/ and 5 plots to {plots_dir}/")
+    n_plots = 5 + (1 if buffer_rows else 0) + (1 if red_rows else 0)
+    print(f"\nSaved CSVs + experiment-summary.md to {out_dir}/ and {n_plots} plots to {plots_dir}/")
     return 0
 
 

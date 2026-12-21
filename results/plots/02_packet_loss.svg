@@ -13,7 +13,7 @@
 <defs><clipPath id="plot-clip"><rect x="88" y="84" width="916" height="430"/></clipPath></defs>
 <rect x="88" y="84" width="916" height="430" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
 <text x="88" y="34" class="title">So sánh Tỉ lệ mất gói (Packet Loss Ratio) qua 9 bài test (γ₁, γ₂ tăng dần)</text>
-<text x="88" y="56" class="subtitle">M/M/1 không mất gói (0%); RED chủ động hủy sớm từ TC5–TC7 (ρ_R5 ≈ 0.87–1.13); DropTail rớt mạnh khi quá tải</text>
+<text x="88" y="56" class="subtitle">M/M/1 không mất gói (0%); RED chủ động hủy sớm từ TC5–TC6 (ρ_R5 ≈ 0.87–0.95); cả DropTail và RED cùng rớt mạnh khi quá tải UDP (TC7–TC9)</text>
 <rect x="698.67" y="84" width="305.33" height="430" fill="#fef2f2" fill-opacity="0.55"/>
 <line x1="138.89" y1="84" x2="138.89" y2="514" stroke="#e2e8f0" stroke-width="1"/>
 <line x1="138.89" y1="514" x2="138.89" y2="519" stroke="#64748b" stroke-width="1.2"/>
@@ -67,26 +67,26 @@
 <text x="706.67" y="104" text-anchor="start" class="annot" style="fill:#dc2626">Vùng quá tải (ρ_R5 &gt; 1)</text>
 <g clip-path="url(#plot-clip)">
 <path d="M 138.89 514.00 L 240.67 514.00 L 342.44 514.00 L 444.22 514.00 L 546.00 514.00 L 647.78 514.00" fill="none" stroke="#dc2626" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7,4"/>
-<path d="M 138.89 514.00 L 240.67 514.00 L 342.44 514.00 L 444.22 513.66 L 546.00 508.88 L 647.78 495.06 L 749.56 394.02 L 851.33 310.43 L 953.11 211.68" fill="none" stroke="#2563eb" stroke-width="2.9" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 138.89 514.00 L 240.67 514.00 L 342.44 514.00 L 444.22 513.77 L 546.00 508.44 L 647.78 494.16 L 749.56 391.58 L 851.33 309.98 L 953.11 211.88" fill="none" stroke="#2563eb" stroke-width="2.9" stroke-linejoin="round" stroke-linecap="round"/>
 <circle cx="138.89" cy="514.00" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
 <circle cx="240.67" cy="514.00" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
 <circle cx="342.44" cy="514.00" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
-<circle cx="444.22" cy="513.66" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
-<circle cx="546.00" cy="508.88" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
-<circle cx="647.78" cy="495.06" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
-<circle cx="749.56" cy="394.02" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
-<circle cx="851.33" cy="310.43" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
-<circle cx="953.11" cy="211.68" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
-<path d="M 138.89 514.00 L 240.67 514.00 L 342.44 514.00 L 444.22 513.52 L 546.00 504.21 L 647.78 489.65 L 749.56 396.80 L 851.33 323.42 L 953.11 238.82" fill="none" stroke="#059669" stroke-width="2.9" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="444.22" cy="513.77" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
+<circle cx="546.00" cy="508.44" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
+<circle cx="647.78" cy="494.16" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
+<circle cx="749.56" cy="391.58" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
+<circle cx="851.33" cy="309.98" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
+<circle cx="953.11" cy="211.88" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
+<path d="M 138.89 514.00 L 240.67 514.00 L 342.44 514.00 L 444.22 513.40 L 546.00 505.00 L 647.78 488.73 L 749.56 395.09 L 851.33 322.28 L 953.11 238.47" fill="none" stroke="#059669" stroke-width="2.9" stroke-linejoin="round" stroke-linecap="round"/>
 <rect x="134.09" y="509.20" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
 <rect x="235.87" y="509.20" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
 <rect x="337.64" y="509.20" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
-<rect x="439.42" y="508.72" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
-<rect x="541.20" y="499.41" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
-<rect x="642.98" y="484.85" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
-<rect x="744.76" y="392.00" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
-<rect x="846.53" y="318.62" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
-<rect x="948.31" y="234.02" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
+<rect x="439.42" y="508.60" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
+<rect x="541.20" y="500.20" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
+<rect x="642.98" y="483.93" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
+<rect x="744.76" y="390.29" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
+<rect x="846.53" y="317.48" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
+<rect x="948.31" y="233.67" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
 </g>
 <rect x="88" y="84" width="916" height="430" fill="none" stroke="#475569" stroke-width="1.4"/>
 <text x="546.00" y="594" text-anchor="middle" class="axis-label">Bài test — Tốc độ phát của 2 nguồn PC1 / PC2: γ₁ / γ₂ (gói/giây)</text>

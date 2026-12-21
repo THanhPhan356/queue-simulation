@@ -4,7 +4,7 @@
     "duration": 14.0,
     "drainTime": 1.0,
     "warmup": 1.0,
-    "seeds": 2,
+    "seeds": 5,
     "meanPacketSizeBytes": 1000.0
   },
   "queue": {
@@ -69,5 +69,25 @@
       "gamma2": 3000,
       "profile": "Quá tải nặng (lệch PC2 > PC1)"
     }
-  ]
+  ],
+  "sensitivity": {
+    "bufferSweep": {
+      "testId": "TC8",
+      "gamma1": 2400,
+      "gamma2": 2600,
+      "capacities": [10, 20, 40, 60],
+      "redOverrides": {
+        "10": { "minTh": 2.0, "maxTh": 8.0, "maxP": 0.1 }
+      }
+    },
+    "redThresholdSweep": {
+      "queueSize": "20p",
+      "testIds": ["TC6", "TC8"],
+      "profiles": [
+        { "id": "aggressive", "label": "RED gắt (2/10, 0.2)", "minTh": 2.0, "maxTh": 10.0, "maxP": 0.2 },
+        { "id": "standard",   "label": "RED chuẩn (5/15, 0.1)", "minTh": 5.0, "maxTh": 15.0, "maxP": 0.1 },
+        { "id": "relaxed",    "label": "RED lỏng (10/18, 0.05)", "minTh": 10.0, "maxTh": 18.0, "maxP": 0.05 }
+      ]
+    }
+  }
 }

@@ -73,26 +73,26 @@
 <text x="706.67" y="104" text-anchor="start" class="annot" style="fill:#dc2626">Nút cổ chai R5 bão hòa (ρ_R5 &gt; 1)</text>
 <g clip-path="url(#plot-clip)">
 <path d="M 138.89 458.96 L 240.67 403.92 L 342.44 362.64 L 444.22 307.60 L 546.00 286.96 L 647.78 238.80 L 749.56 211.28 L 851.33 170.00 L 953.11 128.72" fill="none" stroke="#dc2626" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7,4"/>
-<path d="M 138.89 459.35 L 240.67 404.73 L 342.44 364.25 L 444.22 309.59 L 546.00 289.74 L 647.78 244.63 L 749.56 234.98 L 851.33 213.86 L 953.11 200.24" fill="none" stroke="#2563eb" stroke-width="2.9" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="138.89" cy="459.35" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
-<circle cx="240.67" cy="404.73" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
-<circle cx="342.44" cy="364.25" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
-<circle cx="444.22" cy="309.59" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
-<circle cx="546.00" cy="289.74" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
-<circle cx="647.78" cy="244.63" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
-<circle cx="749.56" cy="234.98" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
-<circle cx="851.33" cy="213.86" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
-<circle cx="953.11" cy="200.24" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
-<path d="M 138.89 459.66 L 240.67 404.49 L 342.44 362.96 L 444.22 308.53 L 546.00 288.79 L 647.78 243.92 L 749.56 235.69 L 851.33 214.46 L 953.11 200.28" fill="none" stroke="#059669" stroke-width="2.9" stroke-linejoin="round" stroke-linecap="round"/>
-<rect x="134.09" y="454.86" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
-<rect x="235.87" y="399.69" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
-<rect x="337.64" y="358.16" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
-<rect x="439.42" y="303.73" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
-<rect x="541.20" y="283.99" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
-<rect x="642.98" y="239.12" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
-<rect x="744.76" y="230.89" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
-<rect x="846.53" y="209.66" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
-<rect x="948.31" y="195.48" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
+<path d="M 138.89 459.05 L 240.67 404.31 L 342.44 363.12 L 444.22 308.21 L 546.00 288.52 L 647.78 243.22 L 749.56 234.21 L 851.33 213.21 L 953.11 199.59" fill="none" stroke="#2563eb" stroke-width="2.9" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="138.89" cy="459.05" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
+<circle cx="240.67" cy="404.31" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
+<circle cx="342.44" cy="363.12" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
+<circle cx="444.22" cy="308.21" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
+<circle cx="546.00" cy="288.52" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
+<circle cx="647.78" cy="243.22" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
+<circle cx="749.56" cy="234.21" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
+<circle cx="851.33" cy="213.21" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
+<circle cx="953.11" cy="199.59" r="5.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.4"/>
+<path d="M 138.89 458.96 L 240.67 403.68 L 342.44 361.93 L 444.22 307.62 L 546.00 287.57 L 647.78 242.74 L 749.56 234.63 L 851.33 213.40 L 953.11 199.92" fill="none" stroke="#059669" stroke-width="2.9" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="134.09" y="454.16" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
+<rect x="235.87" y="398.88" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
+<rect x="337.64" y="357.13" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
+<rect x="439.42" y="302.82" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
+<rect x="541.20" y="282.77" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
+<rect x="642.98" y="237.94" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
+<rect x="744.76" y="229.83" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
+<rect x="846.53" y="208.60" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
+<rect x="948.31" y="195.12" width="9.60" height="9.60" fill="#059669" stroke="#ffffff" stroke-width="1.4"/>
 </g>
 <rect x="88" y="84" width="916" height="430" fill="none" stroke="#475569" stroke-width="1.4"/>
 <text x="546.00" y="594" text-anchor="middle" class="axis-label">Bài test — Tốc độ phát của 2 nguồn PC1 / PC2: γ₁ / γ₂ (gói/giây)</text>
