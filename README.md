@@ -102,7 +102,7 @@ Bộ 9 bài test được cấu hình khai báo trong [test-cases.json](test-cas
 
 - `TC1–TC4`: Hầu như không mất gói (`~0%`).
 - `TC5–TC6`: **RED chủ động hủy sớm** khi hàng đợi vượt `min_th = 5`, nên tỉ lệ rớt của RED nhỉnh hơn DropTail (`0.68%` vs `0.36%` ở `TC5`; `1.70%` vs `1.32%` ở `TC6`).
-- `TC7–TC9`: Quá tải khiến cả hai rớt mạnh (`8% → 21%`), trong khi RED vẫn giữ phân bổ rớt công bằng hơn DropTail (`19.20%` vs `21.09%` tại `TC9`).
+- `TC7–TC9`: Với nguồn UDP không hồi tiếp tốc độ, khi quá tải cả DropTail và RED đều rớt mạnh (`~8% → 21%`) do bị ràng buộc bởi cân bằng lưu lượng tại nút cổ chai `R5` ($(\lambda_5 - \mu_5)/\lambda_5$). Mức chênh nhẹ (`19.20%` vs `21.09%` tại `TC9`, trong khi Goodput bằng nhau `36.48 Mbps`) chủ yếu do dao động kích thước gói hàm mũ với 2 seed; lợi ích cốt lõi của RED ở vùng này là **giảm ~16–18% độ trễ nhờ ghìm $L_q < max_{th}$ mà không đánh đổi Goodput**, không phải giảm tỉ lệ mất gói.
 
 ### 3.4. Thông lượng hữu ích (Goodput)
 

@@ -693,8 +693,8 @@ def generate_all_plots(
         plots_dir / "02_packet_loss.svg",
         title="So sánh Tỉ lệ mất gói (Packet Loss Ratio) qua 9 bài test (γ₁, γ₂ tăng dần)",
         subtitle=(
-            f"M/M/1 không mất gói (0%); RED chủ động hủy sớm từ TC5–TC7 (ρ_R5 ≈ 0.87–1.13); "
-            f"DropTail rớt mạnh khi quá tải"
+            f"M/M/1 không mất gói (0%); RED chủ động hủy sớm từ TC5–TC6 (ρ_R5 ≈ 0.87–0.95); "
+            f"cả DropTail và RED cùng rớt mạnh khi quá tải UDP (TC7–TC9)"
         ),
         xlabel="Bài test — Tốc độ phát của 2 nguồn PC1 / PC2: γ₁ / γ₂ (gói/giây)",
         ylabel="Tỉ lệ mất gói (%)",
