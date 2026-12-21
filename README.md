@@ -131,7 +131,13 @@ Bộ 9 bài test được cấu hình khai báo trong [test-cases.json](test-cas
 
 ```text
 queue-simulation/
-├── multipath-queue.cc           # Kịch bản mô phỏng NS-3.47 (6 router, M/M/1, DropTail, RED)
+├── src/                         # Kịch bản mô phỏng NS-3.47 đã tách module (6 router, M/M/1, DropTail, RED)
+│   ├── multipath-queue.cc       # Điểm vào main() điều phối toàn bộ mô phỏng
+│   ├── sim-config.h / .cc       # Tham số CLI, kiểm tra hợp lệ và biến dẫn xuất
+│   ├── traffic.h / .cc          # BranchTag, PoissonUdpSource và cài đặt ứng dụng phát/nhận
+│   ├── topology.h / .cc         # Dựng topo 6 router, đường truyền, QueueDisc và định tuyến tĩnh
+│   ├── metrics.h / .cc          # QueueMetricsTracker, giải tích M/M/1 và xuất CSV/FlowMonitor
+│   └── animation.h / .cc        # AnimRecorder (JSON/JS) và NetAnimSession (icon, drop burst)
 ├── test-cases.json              # Cấu hình 9 bài test (γ₁, γ₂ tăng dần & lệch tải)
 ├── run_experiment.py            # Tự động chạy sweep 9 bài test × 3 chế độ, tính M/M/1 & vẽ 5 biểu đồ
 ├── draw_topology.py             # Sinh sơ đồ mạng vuông góc 90° (SVG + PNG)
@@ -173,7 +179,7 @@ python3 run_experiment.py --config test-cases.json --outDir results
 python3 run_experiment.py --config test-cases.json --outDir results --plotsOnly
 
 # 4. Chạy kiểm thử tích hợp (4/4 test)
-python3 tests/check-model.py --binary ~/ns3/ns-3.47/build/scratch/ns3.47-multipath-queue-default
+python3 tests/check-model.py --binary ~/ns3/ns-3.47/build/scratch/multipath-queue/ns3.47-multipath-queue-default
 
 # 5. Mở hoạt ảnh trực quan trên NetAnim (nạp sim-mm1.xml, sim-droptail.xml hoặc sim-red.xml)
 ~/ns3/netanim/build/netanim

@@ -19,7 +19,10 @@ if [ ! -x "$NS3_DIR/ns3" ]; then
     exit 1
 fi
 
-cp "$WIN_DIR/multipath-queue.cc" "$NS3_DIR/scratch/multipath-queue.cc"
+rm -f "$NS3_DIR/scratch/multipath-queue.cc"
+rm -rf "$NS3_DIR/scratch/multipath-queue"
+mkdir -p "$NS3_DIR/scratch/multipath-queue"
+cp -f "$WIN_DIR/src/"*.h "$WIN_DIR/src/"*.cc "$NS3_DIR/scratch/multipath-queue/"
 if [ -d "$WIN_DIR/netanim-icons" ]; then
     mkdir -p "$NS3_DIR/netanim-icons"
     cp -f "$WIN_DIR/netanim-icons/"*.png "$NS3_DIR/netanim-icons/" 2>/dev/null || true

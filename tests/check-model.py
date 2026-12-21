@@ -12,15 +12,14 @@ import xml.etree.ElementTree as ET
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument(
     "--binary",
-    default="~/ns3/ns-3.47/build/scratch/ns3.47-multipath-queue-default",
+    default="~/ns3/ns-3.47/build/scratch/multipath-queue/ns3.47-multipath-queue-default",
     type=Path,
 )
 args = parser.parse_args()
 binary = args.binary.expanduser().resolve()
 env = dict(os.environ)
-env["LD_LIBRARY_PATH"] = (
-    str(binary.parent.parent / "lib") + ":" + env.get("LD_LIBRARY_PATH", "")
-)
+lib_dir = next((p / "lib" for p in binary.parents if (p / "lib").is_dir()), binary.parent.parent / "lib")
+env["LD_LIBRARY_PATH"] = str(lib_dir) + ":" + env.get("LD_LIBRARY_PATH", "")
 
 
 def run(name, **options):

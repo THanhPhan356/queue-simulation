@@ -5,7 +5,10 @@ NS3_DIR="${NS3_DIR:-$HOME/ns3/ns-3.47}"
 REPO_DIR="$(pwd)"
 SIM_ARGS="${*:-}"
 
-cp "$REPO_DIR/multipath-queue.cc" "$NS3_DIR/scratch/multipath-queue.cc"
+rm -f "$NS3_DIR/scratch/multipath-queue.cc"
+rm -rf "$NS3_DIR/scratch/multipath-queue"
+mkdir -p "$NS3_DIR/scratch/multipath-queue"
+cp -f "$REPO_DIR/src/"*.h "$REPO_DIR/src/"*.cc "$NS3_DIR/scratch/multipath-queue/"
 if [ -d "$REPO_DIR/netanim-icons" ]; then
     mkdir -p "$NS3_DIR/netanim-icons"
     cp -f "$REPO_DIR/netanim-icons/"*.png "$NS3_DIR/netanim-icons/" 2>/dev/null || true

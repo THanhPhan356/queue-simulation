@@ -857,7 +857,7 @@ def main() -> int:
     parser.add_argument(
         "--binary",
         type=Path,
-        default=Path("~/ns3/ns-3.47/build/scratch/ns3.47-multipath-queue-default"),
+        default=Path("~/ns3/ns-3.47/build/scratch/multipath-queue/ns3.47-multipath-queue-default"),
         help="Path to compiled NS-3 multipath-queue binary",
     )
     parser.add_argument("--outDir", type=Path, default=Path("results"), help="Output directory")
@@ -958,7 +958,8 @@ def main() -> int:
             print(f"ERROR: NS-3 binary not found at {binary}", file=sys.stderr)
             return 1
         env = dict(os.environ)
-        env["LD_LIBRARY_PATH"] = str(binary.parent.parent / "lib") + ":" + env.get("LD_LIBRARY_PATH", "")
+        lib_dir = next((p / "lib" for p in binary.parents if (p / "lib").is_dir()), binary.parent.parent / "lib")
+        env["LD_LIBRARY_PATH"] = str(lib_dir) + ":" + env.get("LD_LIBRARY_PATH", "")
 
         net_float_keys = [
             "offeredMbps",
