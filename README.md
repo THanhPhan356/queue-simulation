@@ -95,6 +95,7 @@ Bộ 9 bài test được cấu hình khai báo trong [test-cases.json](test-cas
 - `TC1–TC4`: Lý thuyết M/M/1, NS-3 M/M/1, DropTail và RED trùng sát nhau (`1.07–2.10 ms`), xác nhận mô phỏng khớp giải tích.
 - `TC5–TC6`: M/M/1 tăng dựng đứng lên `6.08 ms`, trong khi đệm hữu hạn $K=20$ giữ trễ ở mức `3.34–3.49 ms`.
 - `TC7–TC9`: M/M/1 phân kỳ ($\to \infty$); **RED giảm ~16–18% độ trễ so với DropTail** (`5.07 ms` so với `6.15 ms` tại `TC9`).
+- **Nguyên nhân sai số giữa lý thuyết M/M/1 và NS-3 (`TC1–TC6`):** Trên NS-3, mỗi gói tin **giữ nguyên kích thước qua mọi hop** (ví dụ `R2 → R5 → R6`), nên thời gian phục vụ giữa các router nối tiếp có tương quan — vi phạm nhẹ giả định độc lập kích thước gói (**Kleinrock Independence**) của định lý Jackson lý tưởng. Kết hợp với thời lượng mô phỏng hữu hạn và dao động mẫu qua 2 seed, độ trễ M/M/1 trên NS-3 lệch nhẹ so với giải tích (~1–8% ở `TC1–TC6`, ví dụ `5.73 ms` vs `6.08 ms` tại `TC6`), trong khi vẫn bám sát xu hướng lý thuyết.
 
 ### 3.3. Tỉ lệ mất gói (Packet Loss Ratio)
 
