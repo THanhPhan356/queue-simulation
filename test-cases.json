@@ -82,7 +82,7 @@
     },
     "redThresholdSweep": {
       "queueSize": "20p",
-      "testIds": ["TC6", "TC8"],
+      "testIds": ["TC4", "TC5", "TC6", "TC7", "TC8", "TC9"],
       "profiles": [
         { "id": "aggressive", "label": "RED gắt (2/10, 0.2)", "minTh": 2.0, "maxTh": 10.0, "maxP": 0.2 },
         { "id": "standard",   "label": "RED chuẩn (5/15, 0.1)", "minTh": 5.0, "maxTh": 15.0, "maxP": 0.1 },

@@ -742,8 +742,9 @@ def write_red_threshold_chart(
     svg_path: Path,
     red_rows: List[Dict[str, object]],
     queue_cap: int,
+    test_cases: Optional[List[Dict[str, object]]] = None,
 ) -> None:
-    """Two-panel grouped bar chart comparing RED threshold profiles vs DropTail at TC6 & TC8."""
+    """Two-panel chart comparing RED threshold profiles vs DropTail (line chart for >=3 load levels, grouped bars otherwise)."""
     categories = [
         ("aggressive", "RED gắt", "(2/10, 0.2)"),
         ("standard", "RED chuẩn", "(5/15, 0.1)"),
@@ -751,11 +752,156 @@ def write_red_threshold_chart(
         ("droptail", "DropTail", f"(K={queue_cap}p)"),
     ]
     cat_ids = [c[0] for c in categories]
-    test_ids = []
+    test_ids: List[str] = []
     for r in red_rows:
         tid = str(r["testId"])
         if tid not in test_ids:
             test_ids.append(tid)
+
+    lookup = {(str(r["testId"]), str(r["profileId"])): r for r in red_rows}
+
+    if len(test_ids) >= 3:
+        tc_map = {str(tc["id"]): tc for tc in (test_cases or [])}
+        rho_map: Dict[str, float] = {}
+        for tid in test_ids:
+            sample = next(r for r in red_rows if str(r["testId"]) == tid)
+            if "gamma1Pps" in sample and "gamma2Pps" in sample:
+                g1, g2 = float(sample["gamma1Pps"]), float(sample["gamma2Pps"])
+            else:
+                tc = tc_map[tid]
+                g1, g2 = float(tc["gamma1"]), float(tc["gamma2"])
+            rho_map[tid] = float(solve_jackson_mm1(g1, g2)["rhoMax"])  # type: ignore[arg-type]
+
+        vsplit_idx: Optional[float] = None
+        for idx, tid in enumerate(test_ids):
+            if rho_map[tid] >= 1.0:
+                if idx > 0:
+                    vsplit_idx = idx - 0.5
+                break
+
+        first_rho = rho_map[test_ids[0]]
+        last_rho = rho_map[test_ids[-1]]
+        width, height = 1360, 590
+        mt, mb = 88, 92
+        ph = height - mt - mb
+        n = len(test_ids)
+        panels = [
+            dict(ml=76, pw=550, title="A. Độ trễ đầu-cuối trung bình (ms)", ylabel="Độ trễ trung bình (ms)", key="meanDelayFlowMonMs", step=1.0),
+            dict(ml=756, pw=550, title="B. Tỉ lệ mất gói (%)", ylabel="Tỉ lệ mất gói (%)", key="lossPercent", step=5.0),
+        ]
+        curve_specs = [
+            dict(id="droptail", label=f"DropTail (K={queue_cap}p)", color="#2563eb", width=2.6, dash="6,3", marker="circle"),
+            dict(id="relaxed", label="RED lỏng (10/18, 0.05)", color="#d97706", width=2.5, dash="", marker="diamond"),
+            dict(id="standard", label="RED chuẩn (5/15, 0.1)", color="#059669", width=2.7, dash="", marker="square"),
+            dict(id="aggressive", label="RED gắt (2/10, 0.2)", color="#dc2626", width=2.7, dash="", marker="triangle"),
+        ]
+
+        parts: List[str] = [
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
+            "<style>",
+            "  text { font-family: 'DejaVu Sans', 'Liberation Sans', Arial, sans-serif; fill: #1e293b; }",
+            "  .title { font-size: 20px; font-weight: 700; }",
+            "  .subtitle { font-size: 12.5px; fill: #475569; }",
+            "  .panel-title { font-size: 14.5px; font-weight: 700; fill: #0f172a; }",
+            "  .axis-label { font-size: 12.5px; font-weight: 600; fill: #0f172a; }",
+            "  .tick { font-size: 10.5px; fill: #334155; font-weight: 600; }",
+            "  .tick-sub { font-size: 9.5px; fill: #64748b; }",
+            "  .legend { font-size: 11.2px; fill: #1e293b; }",
+            "  .split-label { font-size: 10px; font-weight: 600; fill: #b91c1c; }",
+            "</style>",
+            f'<rect width="{width}" height="{height}" fill="#ffffff"/>',
+            f'<text x="76" y="34" class="title">Khảo sát tham số ngưỡng RED (min_th / max_th / max_p) theo tải tại K = {queue_cap}p</text>',
+            f'<text x="76" y="56" class="subtitle">So sánh 3 bộ ngưỡng RED (gắt / chuẩn / lỏng) với DropTail qua dải tải {xml_escape(test_ids[0])}–{xml_escape(test_ids[-1])} (ρ₅ = {first_rho:.2f} → {last_rho:.2f})</text>',
+        ]
+
+        for panel in panels:
+            ml, pw, key, step = int(panel["ml"]), int(panel["pw"]), str(panel["key"]), float(panel["step"])
+            all_y = [float(r[key]) for r in red_rows]
+            ymax = max(step * 4, math.ceil((max(all_y) * 1.18) / step) * step)
+            yticks = nice_ticks(0.0, ymax, 6)
+
+            def sx(idx: float) -> float:
+                return ml + ((idx + 0.5) / max(1, n)) * pw
+
+            def sy(y: float) -> float:
+                return mt + ph - (y / ymax) * ph
+
+            parts.append(f'<text x="{ml}" y="{mt - 10}" class="panel-title">{xml_escape(str(panel["title"]))}</text>')
+            parts.append(f'<rect x="{ml}" y="{mt}" width="{pw}" height="{ph}" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>')
+
+            if vsplit_idx is not None:
+                vx = sx(vsplit_idx)
+                parts.append(f'<rect x="{vx:.2f}" y="{mt}" width="{ml + pw - vx:.2f}" height="{ph}" fill="#fef2f2" fill-opacity="0.55"/>')
+
+            for idx, tid in enumerate(test_ids):
+                px = sx(idx)
+                parts.append(f'<line x1="{px:.2f}" y1="{mt}" x2="{px:.2f}" y2="{mt + ph}" stroke="#e2e8f0" stroke-width="1"/>')
+                parts.append(f'<text x="{px:.2f}" y="{mt + ph + 18}" text-anchor="middle" class="tick">{xml_escape(tid)}</text>')
+                parts.append(f'<text x="{px:.2f}" y="{mt + ph + 32}" text-anchor="middle" class="tick-sub">ρ₅={rho_map[tid]:.2f}</text>')
+
+            for y in yticks:
+                py = sy(y)
+                parts.append(f'<line x1="{ml}" y1="{py:.2f}" x2="{ml + pw}" y2="{py:.2f}" stroke="#e2e8f0" stroke-width="1"/>')
+                parts.append(f'<text x="{ml - 8}" y="{py + 4:.2f}" text-anchor="end" class="tick">{format_tick(y)}</text>')
+
+            if vsplit_idx is not None:
+                vx = sx(vsplit_idx)
+                parts.append(f'<line x1="{vx:.2f}" y1="{mt}" x2="{vx:.2f}" y2="{mt + ph}" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="6,4"/>')
+                parts.append(f'<text x="{vx + 6:.2f}" y="{mt + 16}" class="split-label">Quá tải (ρ₅ &gt; 1)</text>')
+
+            for s in curve_specs:
+                cid = str(s["id"])
+                pts = [
+                    (float(idx), float(lookup[(tid, cid)][key]))
+                    for idx, tid in enumerate(test_ids)
+                    if (tid, cid) in lookup
+                ]
+                if not pts:
+                    continue
+                color = str(s["color"])
+                dash = str(s["dash"])
+                dash_attr = f' stroke-dasharray="{dash}"' if dash else ""
+                d = " ".join(f"{'M' if i == 0 else 'L'} {sx(x):.2f} {sy(y):.2f}" for i, (x, y) in enumerate(pts))
+                parts.append(f'<path d="{d}" fill="none" stroke="{color}" stroke-width="{s["width"]}"{dash_attr}/>')
+                for x, y in pts:
+                    px, py = sx(x), sy(y)
+                    if s["marker"] == "circle":
+                        parts.append(f'<circle cx="{px:.2f}" cy="{py:.2f}" r="4.4" fill="{color}" stroke="#fff" stroke-width="1.2"/>')
+                    elif s["marker"] == "square":
+                        parts.append(f'<rect x="{px-4.2:.2f}" y="{py-4.2:.2f}" width="8.4" height="8.4" fill="{color}" stroke="#fff" stroke-width="1.2"/>')
+                    elif s["marker"] == "triangle":
+                        parts.append(f'<polygon points="{px:.2f},{py-5.3:.2f} {px+5.3:.2f},{py+4.2:.2f} {px-5.3:.2f},{py+4.2:.2f}" fill="{color}" stroke="#fff" stroke-width="1"/>')
+                    else:
+                        parts.append(f'<polygon points="{px:.2f},{py-5.3:.2f} {px+5.3:.2f},{py:.2f} {px:.2f},{py+5.3:.2f} {px-5.3:.2f},{py:.2f}" fill="{color}" stroke="#fff" stroke-width="1"/>')
+
+            parts.append(f'<rect x="{ml}" y="{mt}" width="{pw}" height="{ph}" fill="none" stroke="#475569" stroke-width="1.3"/>')
+            parts.append(f'<text x="{ml + pw / 2:.2f}" y="{height - 18}" text-anchor="middle" class="axis-label">Mức tải (hệ số sử dụng nút cổ chai ρ₅)</text>')
+            parts.append(f'<text x="{ml - 50}" y="{mt + ph / 2:.2f}" text-anchor="middle" transform="rotate(-90 {ml - 50} {mt + ph / 2:.2f})" class="axis-label">{xml_escape(str(panel["ylabel"]))}</text>')
+
+            lx, ly, lw, lh = ml + 12, mt + 12, 210, 108
+            parts.append(f'<rect x="{lx}" y="{ly}" width="{lw}" height="{lh}" rx="6" fill="#ffffff" fill-opacity="0.93" stroke="#cbd5e1" stroke-width="1.1"/>')
+            for idx, s in enumerate(curve_specs):
+                cy = ly + 20 + idx * 22
+                color = str(s["color"])
+                dash = str(s["dash"])
+                dash_attr = f' stroke-dasharray="{dash}"' if dash else ""
+                parts.append(f'<line x1="{lx+10}" y1="{cy}" x2="{lx+38}" y2="{cy}" stroke="{color}" stroke-width="2.5"{dash_attr}/>')
+                mx = lx + 24
+                if s["marker"] == "circle":
+                    parts.append(f'<circle cx="{mx:.2f}" cy="{cy:.2f}" r="3.8" fill="{color}" stroke="#fff" stroke-width="1.0"/>')
+                elif s["marker"] == "square":
+                    parts.append(f'<rect x="{mx-3.6:.2f}" y="{cy-3.6:.2f}" width="7.2" height="7.2" fill="{color}" stroke="#fff" stroke-width="1.0"/>')
+                elif s["marker"] == "triangle":
+                    parts.append(f'<polygon points="{mx:.2f},{cy-4.6:.2f} {mx+4.6:.2f},{cy+3.5:.2f} {mx-4.6:.2f},{cy+3.5:.2f}" fill="{color}" stroke="#fff" stroke-width="0.9"/>')
+                else:
+                    parts.append(f'<polygon points="{mx:.2f},{cy-4.6:.2f} {mx+4.6:.2f},{cy:.2f} {mx:.2f},{cy+4.6:.2f} {mx-4.6:.2f},{cy:.2f}" fill="{color}" stroke="#fff" stroke-width="0.9"/>')
+                parts.append(f'<text x="{lx+46}" y="{cy+4}" class="legend">{xml_escape(str(s["label"]))}</text>')
+
+        parts.append("</svg>")
+        svg_path.parent.mkdir(parents=True, exist_ok=True)
+        svg_path.write_text("\n".join(parts), encoding="utf-8")
+        render_svg_to_png(svg_path)
+        return
 
     width, height = 1360, 570
     mt, mb = 88, 92
@@ -770,8 +916,7 @@ def write_red_threshold_chart(
         "TC8": "TC8 (ρ₅ = 1.26 — Quá tải cao)",
     }
 
-    lookup = {(str(r["testId"]), str(r["profileId"])): r for r in red_rows}
-    parts: List[str] = [
+    parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
         "<style>",
         "  text { font-family: 'DejaVu Sans', 'Liberation Sans', Arial, sans-serif; fill: #1e293b; }",
@@ -1096,9 +1241,16 @@ def write_markdown_summary(
             )
 
     if red_rows:
+        red_tids: List[str] = []
+        for r in red_rows:
+            tid = str(r["testId"])
+            if tid not in red_tids:
+                red_tids.append(tid)
+        qcap = int(float(red_rows[0]["queueCap"]))
+        tid_range = f"{red_tids[0]}–{red_tids[-1]}" if len(red_tids) > 2 else " & ".join(red_tids)
         lines += [
             "",
-            "## 5. Khảo sát ngưỡng RED (TC6 & TC8, K = 20p)",
+            f"## 5. Khảo sát ngưỡng RED ({tid_range}, K = {qcap}p)",
             "",
             "| Bài test | Cấu hình | Delay (ms) | Loss (%) | Goodput (Mbps) | Lq R5 | Early / Overflow Drops R5 |",
             "|---|---|---:|---:|---:|---:|---:|",
@@ -1132,6 +1284,7 @@ def main() -> int:
     parser.add_argument("--duration", type=float, default=0.0, help="Override duration from config")
     parser.add_argument("--jobs", type=int, default=min(8, os.cpu_count() or 1), help="Parallel NS-3 workers")
     parser.add_argument("--plotsOnly", action="store_true", help="Regenerate plots from existing CSVs")
+    parser.add_argument("--redSweepOnly", action="store_true", help="Reuse existing main/buffer CSVs and run only RED threshold sensitivity simulations")
     args = parser.parse_args()
 
     cfg = json.loads(args.config.read_text(encoding="utf-8"))
@@ -1239,254 +1392,265 @@ def main() -> int:
         env = dict(os.environ)
         lib_dir = next((p / "lib" for p in binary.parents if (p / "lib").is_dir()), binary.parent.parent / "lib")
         env["LD_LIBRARY_PATH"] = str(lib_dir) + ":" + env.get("LD_LIBRARY_PATH", "")
-
-        net_float_keys = [
-            "offeredMbps",
-            "rhoMaxTheory",
-            "txPackets",
-            "rxPackets",
-            "lostPackets",
-            "lossPercent",
-            "goodputPps",
-            "goodputMbps",
-            "meanDelayFlowMonMs",
-            "meanDelayLittleMs",
-            "meanDelayMM1TheoryMs",
-            "totalNTheory",
-            "totalNMeas",
-            "windowQueueDrops",
-            "windowEarlyDrops",
-            "windowOverflowDrops",
-        ]
-        q_float_keys = [
-            "rateMbps",
-            "lambdaTheoryPps",
-            "lambdaInMeasPps",
-            "lambdaAccMeasPps",
-            "muTheoryPps",
-            "rhoTheory",
-            "rhoMeas",
-            "nTheory",
-            "nMeas",
-            "lqTheory",
-            "lqMeas",
-            "wqTheoryMs",
-            "wqMeasMs",
-            "tTheoryMs",
-            "tMeasMs",
-            "maxQ",
-            "queueDrops",
-            "earlyDrops",
-            "overflowDrops",
-            "dropPercent",
-        ]
-        src_float_keys = [
-            "txPackets",
-            "rxPackets",
-            "lostPackets",
-            "lossPercent",
-            "measuredLambdaPps",
-            "goodputPps",
-            "goodputMbps",
-            "meanDelayMs",
-        ]
-
-        sweep_rows: List[Dict[str, object]] = []
-        per_router_rows: List[Dict[str, object]] = []
-        per_source_rows: List[Dict[str, object]] = []
-
-        stable_cases = [
-            tc for tc in test_cases if solve_jackson_mm1(float(tc["gamma1"]), float(tc["gamma2"]))["rhoMax"] < 0.97  # type: ignore[operator]
-        ]
-        modes_schedule: List[Tuple[str, List[Dict[str, object]]]] = [
-            ("mm1", stable_cases),
-            ("droptail", test_cases),
-            ("red", test_cases),
-        ]
         jobs = max(1, args.jobs)
-        main_tasks: List[Tuple[int, str, Dict[str, object], int]] = []
-        task_idx = 0
-        for mode, mode_cases in modes_schedule:
-            for tc in mode_cases:
-                for seed in range(1, seeds + 1):
-                    main_tasks.append((task_idx, mode, tc, seed))
-                    task_idx += 1
 
-        total_runs = len(main_tasks)
-        print(f"Running {total_runs} main sweep simulations across {jobs} worker(s)...", flush=True)
+        if args.redSweepOnly:
+            with sweep_csv.open() as f:
+                sweep_rows = list(csv.DictReader(f))
+            with per_router_csv.open() as f:
+                per_router_rows = list(csv.DictReader(f))
+            with per_source_csv.open() as f:
+                per_source_rows = list(csv.DictReader(f))
+            if buffer_csv.exists():
+                with buffer_csv.open() as f:
+                    buffer_rows = list(csv.DictReader(f))
+        else:
+            net_float_keys = [
+                "offeredMbps",
+                "rhoMaxTheory",
+                "txPackets",
+                "rxPackets",
+                "lostPackets",
+                "lossPercent",
+                "goodputPps",
+                "goodputMbps",
+                "meanDelayFlowMonMs",
+                "meanDelayLittleMs",
+                "meanDelayMM1TheoryMs",
+                "totalNTheory",
+                "totalNMeas",
+                "windowQueueDrops",
+                "windowEarlyDrops",
+                "windowOverflowDrops",
+            ]
+            q_float_keys = [
+                "rateMbps",
+                "lambdaTheoryPps",
+                "lambdaInMeasPps",
+                "lambdaAccMeasPps",
+                "muTheoryPps",
+                "rhoTheory",
+                "rhoMeas",
+                "nTheory",
+                "nMeas",
+                "lqTheory",
+                "lqMeas",
+                "wqTheoryMs",
+                "wqMeasMs",
+                "tTheoryMs",
+                "tMeasMs",
+                "maxQ",
+                "queueDrops",
+                "earlyDrops",
+                "overflowDrops",
+                "dropPercent",
+            ]
+            src_float_keys = [
+                "txPackets",
+                "rxPackets",
+                "lostPackets",
+                "lossPercent",
+                "measuredLambdaPps",
+                "goodputPps",
+                "goodputMbps",
+                "meanDelayMs",
+            ]
 
-        def _exec_main(task: Tuple[int, str, Dict[str, object], int]):
-            idx, mode, tc, seed = task
-            g1, g2 = float(tc["gamma1"]), float(tc["gamma2"])
-            res = run_ns3_single(
-                binary=binary,
-                env=env,
-                queue_mode=mode,
-                gamma1=g1,
-                gamma2=g2,
-                queue_size=queue_size,
-                red_min_th=red_min_th,
-                red_max_th=red_max_th,
-                red_max_p=red_max_p,
-                red_qw=red_qw,
-                duration=duration,
-                drain_time=drain_time,
-                warmup=warmup,
-                rng_run=seed,
-            )
-            return idx, mode, str(tc["id"]), seed, res
+            sweep_rows: List[Dict[str, object]] = []
+            per_router_rows: List[Dict[str, object]] = []
+            per_source_rows: List[Dict[str, object]] = []
 
-        grouped_results: Dict[Tuple[str, str], List[Tuple[Dict[str, str], List[Dict[str, str]], List[Dict[str, str]]]]] = {}
-        done = 0
-        with ThreadPoolExecutor(max_workers=jobs) as pool:
-            for idx, mode, tid, seed, res in pool.map(_exec_main, main_tasks):
-                done += 1
-                grouped_results.setdefault((mode, tid), []).append(res)
-                if done % max(1, jobs) == 0 or done == total_runs:
-                    print(f"  Main sweep progress: {done}/{total_runs} (last: {tid} {mode} s={seed})", flush=True)
-
-        for mode, mode_cases in modes_schedule:
-            for tc in mode_cases:
-                tid = str(tc["id"])
-                g1, g2 = float(tc["gamma1"]), float(tc["gamma2"])
-                net_samples = []
-                q_samples_by_router: Dict[str, List[Dict[str, str]]] = {r: [] for r in ROUTER_ORDER}
-                src_samples_by_id: Dict[int, List[Dict[str, str]]] = {1: [], 2: []}
-
-                for net_row, q_rows, src_rows in grouped_results[(mode, tid)]:
-                    net_samples.append(net_row)
-                    for qr in q_rows:
-                        q_samples_by_router[qr["queue"]].append(qr)
-                    for sr in src_rows:
-                        src_samples_by_id[int(sr["sourceId"])].append(sr)
-
-                avg_net = avg_dict_rows(net_samples, net_float_keys)
-                row_out: Dict[str, object] = {
-                    "testId": tid,
-                    "profile": tc["profile"],
-                    "queueMode": mode,
-                    "queueCap": 0 if mode == "mm1" else queue_cap,
-                    "gamma1Pps": g1,
-                    "gamma2Pps": g2,
-                    "gammaTotalPps": g1 + g2,
-                    "seeds": seeds,
-                }
-                row_out.update(avg_net)
-                sweep_rows.append(row_out)
-
-                for rname in ROUTER_ORDER:
-                    avg_q = avg_dict_rows(q_samples_by_router[rname], q_float_keys)
-                    q_out: Dict[str, object] = {
-                        "testId": tid,
-                        "queueMode": mode,
-                        "gamma1Pps": g1,
-                        "gamma2Pps": g2,
-                        "gammaTotalPps": g1 + g2,
-                        "queue": rname,
-                    }
-                    q_out.update(avg_q)
-                    per_router_rows.append(q_out)
-
-                for sid in (1, 2):
-                    avg_s = avg_dict_rows(src_samples_by_id[sid], src_float_keys)
-                    s_out: Dict[str, object] = {
-                        "testId": tid,
-                        "queueMode": mode,
-                        "gamma1Pps": g1,
-                        "gamma2Pps": g2,
-                        "sourceId": sid,
-                    }
-                    s_out.update(avg_s)
-                    per_source_rows.append(s_out)
-
-        with sweep_csv.open("w", newline="") as f:
-            w = csv.DictWriter(f, fieldnames=list(sweep_rows[0].keys()))
-            w.writeheader()
-            w.writerows(sweep_rows)
-
-        with per_router_csv.open("w", newline="") as f:
-            w = csv.DictWriter(f, fieldnames=list(per_router_rows[0].keys()))
-            w.writeheader()
-            w.writerows(per_router_rows)
-
-        with per_source_csv.open("w", newline="") as f:
-            w = csv.DictWriter(f, fieldnames=list(per_source_rows[0].keys()))
-            w.writeheader()
-            w.writerows(per_source_rows)
-
-        # ---- Step 1b: Optional Sensitivity Sweeps (Buffer K & RED Thresholds) ----
-        if "bufferSweep" in sens_cfg:
-            bs = sens_cfg["bufferSweep"]  # type: ignore[assignment]
-            b_tid = str(bs["testId"])
-            b_g1, b_g2 = float(bs["gamma1"]), float(bs["gamma2"])
-            b_caps = [int(c) for c in bs["capacities"]]
-            b_overrides: Dict[str, Dict[str, float]] = bs.get("redOverrides", {})
-            buf_tasks = []
-            for cap in b_caps:
-                for mode in ("droptail", "red"):
-                    ov = b_overrides.get(str(cap), {}) if mode == "red" else {}
-                    r_min = float(ov.get("minTh", red_min_th))
-                    r_max = float(ov.get("maxTh", red_max_th))
-                    r_p = float(ov.get("maxP", red_max_p))
+            stable_cases = [
+                tc for tc in test_cases if solve_jackson_mm1(float(tc["gamma1"]), float(tc["gamma2"]))["rhoMax"] < 0.97  # type: ignore[operator]
+            ]
+            modes_schedule: List[Tuple[str, List[Dict[str, object]]]] = [
+                ("mm1", stable_cases),
+                ("droptail", test_cases),
+                ("red", test_cases),
+            ]
+            main_tasks: List[Tuple[int, str, Dict[str, object], int]] = []
+            task_idx = 0
+            for mode, mode_cases in modes_schedule:
+                for tc in mode_cases:
                     for seed in range(1, seeds + 1):
-                        buf_tasks.append((cap, mode, r_min, r_max, r_p, seed))
+                        main_tasks.append((task_idx, mode, tc, seed))
+                        task_idx += 1
 
-            print(f"Running {len(buf_tasks)} buffer-K sensitivity simulations...", flush=True)
+            total_runs = len(main_tasks)
+            print(f"Running {total_runs} main sweep simulations across {jobs} worker(s)...", flush=True)
 
-            def _exec_buf(t):
-                cap, mode, r_min, r_max, r_p, seed = t
+            def _exec_main(task: Tuple[int, str, Dict[str, object], int]):
+                idx, mode, tc, seed = task
+                g1, g2 = float(tc["gamma1"]), float(tc["gamma2"])
                 res = run_ns3_single(
                     binary=binary,
                     env=env,
                     queue_mode=mode,
-                    gamma1=b_g1,
-                    gamma2=b_g2,
-                    queue_size=f"{cap}p",
-                    red_min_th=r_min,
-                    red_max_th=r_max,
-                    red_max_p=r_p,
+                    gamma1=g1,
+                    gamma2=g2,
+                    queue_size=queue_size,
+                    red_min_th=red_min_th,
+                    red_max_th=red_max_th,
+                    red_max_p=red_max_p,
                     red_qw=red_qw,
                     duration=duration,
                     drain_time=drain_time,
                     warmup=warmup,
                     rng_run=seed,
                 )
-                return cap, mode, r_min, r_max, r_p, res
+                return idx, mode, str(tc["id"]), seed, res
 
-            buf_grouped: Dict[Tuple[int, str], Tuple[float, float, float, List[Tuple[Dict[str, str], Dict[str, str]]]]] = {}
+            grouped_results: Dict[Tuple[str, str], List[Tuple[Dict[str, str], List[Dict[str, str]], List[Dict[str, str]]]]] = {}
+            done = 0
             with ThreadPoolExecutor(max_workers=jobs) as pool:
-                for cap, mode, r_min, r_max, r_p, (net_row, q_rows, _) in pool.map(_exec_buf, buf_tasks):
-                    r5 = next(q for q in q_rows if q["queue"] == "R5")
-                    entry = buf_grouped.setdefault((cap, mode), (r_min, r_max, r_p, []))
-                    entry[3].append((net_row, r5))
+                for idx, mode, tid, seed, res in pool.map(_exec_main, main_tasks):
+                    done += 1
+                    grouped_results.setdefault((mode, tid), []).append(res)
+                    if done % max(1, jobs) == 0 or done == total_runs:
+                        print(f"  Main sweep progress: {done}/{total_runs} (last: {tid} {mode} s={seed})", flush=True)
 
-            for cap in b_caps:
-                for mode in ("droptail", "red"):
-                    r_min, r_max, r_p, samples = buf_grouped[(cap, mode)]
-                    n_s = len(samples)
-                    buffer_rows.append(
-                        dict(
-                            testId=b_tid,
-                            gamma1Pps=b_g1,
-                            gamma2Pps=b_g2,
-                            queueMode=mode,
-                            queueCap=cap,
-                            redMinTh=r_min if mode == "red" else 0.0,
-                            redMaxTh=r_max if mode == "red" else 0.0,
-                            redMaxP=r_p if mode == "red" else 0.0,
-                            seeds=n_s,
-                            meanDelayFlowMonMs=sum(float(n["meanDelayFlowMonMs"]) for n, _ in samples) / n_s,
-                            lossPercent=sum(float(n["lossPercent"]) for n, _ in samples) / n_s,
-                            goodputMbps=sum(float(n["goodputMbps"]) for n, _ in samples) / n_s,
-                            r5LqMeas=sum(float(q["lqMeas"]) for _, q in samples) / n_s,
-                            r5EarlyDrops=sum(float(q["earlyDrops"]) for _, q in samples) / n_s,
-                            r5OverflowDrops=sum(float(q["overflowDrops"]) for _, q in samples) / n_s,
-                        )
-                    )
-            with buffer_csv.open("w", newline="") as f:
-                w = csv.DictWriter(f, fieldnames=list(buffer_rows[0].keys()))
+            for mode, mode_cases in modes_schedule:
+                for tc in mode_cases:
+                    tid = str(tc["id"])
+                    g1, g2 = float(tc["gamma1"]), float(tc["gamma2"])
+                    net_samples = []
+                    q_samples_by_router: Dict[str, List[Dict[str, str]]] = {r: [] for r in ROUTER_ORDER}
+                    src_samples_by_id: Dict[int, List[Dict[str, str]]] = {1: [], 2: []}
+
+                    for net_row, q_rows, src_rows in grouped_results[(mode, tid)]:
+                        net_samples.append(net_row)
+                        for qr in q_rows:
+                            q_samples_by_router[qr["queue"]].append(qr)
+                        for sr in src_rows:
+                            src_samples_by_id[int(sr["sourceId"])].append(sr)
+
+                    avg_net = avg_dict_rows(net_samples, net_float_keys)
+                    row_out: Dict[str, object] = {
+                        "testId": tid,
+                        "profile": tc["profile"],
+                        "queueMode": mode,
+                        "queueCap": 0 if mode == "mm1" else queue_cap,
+                        "gamma1Pps": g1,
+                        "gamma2Pps": g2,
+                        "gammaTotalPps": g1 + g2,
+                        "seeds": seeds,
+                    }
+                    row_out.update(avg_net)
+                    sweep_rows.append(row_out)
+
+                    for rname in ROUTER_ORDER:
+                        avg_q = avg_dict_rows(q_samples_by_router[rname], q_float_keys)
+                        q_out: Dict[str, object] = {
+                            "testId": tid,
+                            "queueMode": mode,
+                            "gamma1Pps": g1,
+                            "gamma2Pps": g2,
+                            "gammaTotalPps": g1 + g2,
+                            "queue": rname,
+                        }
+                        q_out.update(avg_q)
+                        per_router_rows.append(q_out)
+
+                    for sid in (1, 2):
+                        avg_s = avg_dict_rows(src_samples_by_id[sid], src_float_keys)
+                        s_out: Dict[str, object] = {
+                            "testId": tid,
+                            "queueMode": mode,
+                            "gamma1Pps": g1,
+                            "gamma2Pps": g2,
+                            "sourceId": sid,
+                        }
+                        s_out.update(avg_s)
+                        per_source_rows.append(s_out)
+
+            with sweep_csv.open("w", newline="") as f:
+                w = csv.DictWriter(f, fieldnames=list(sweep_rows[0].keys()))
                 w.writeheader()
-                w.writerows(buffer_rows)
+                w.writerows(sweep_rows)
+
+            with per_router_csv.open("w", newline="") as f:
+                w = csv.DictWriter(f, fieldnames=list(per_router_rows[0].keys()))
+                w.writeheader()
+                w.writerows(per_router_rows)
+
+            with per_source_csv.open("w", newline="") as f:
+                w = csv.DictWriter(f, fieldnames=list(per_source_rows[0].keys()))
+                w.writeheader()
+                w.writerows(per_source_rows)
+
+            # ---- Step 1b: Optional Sensitivity Sweeps (Buffer K & RED Thresholds) ----
+            if "bufferSweep" in sens_cfg:
+                bs = sens_cfg["bufferSweep"]  # type: ignore[assignment]
+                b_tid = str(bs["testId"])
+                b_g1, b_g2 = float(bs["gamma1"]), float(bs["gamma2"])
+                b_caps = [int(c) for c in bs["capacities"]]
+                b_overrides: Dict[str, Dict[str, float]] = bs.get("redOverrides", {})
+                buf_tasks = []
+                for cap in b_caps:
+                    for mode in ("droptail", "red"):
+                        ov = b_overrides.get(str(cap), {}) if mode == "red" else {}
+                        r_min = float(ov.get("minTh", red_min_th))
+                        r_max = float(ov.get("maxTh", red_max_th))
+                        r_p = float(ov.get("maxP", red_max_p))
+                        for seed in range(1, seeds + 1):
+                            buf_tasks.append((cap, mode, r_min, r_max, r_p, seed))
+
+                print(f"Running {len(buf_tasks)} buffer-K sensitivity simulations...", flush=True)
+
+                def _exec_buf(t):
+                    cap, mode, r_min, r_max, r_p, seed = t
+                    res = run_ns3_single(
+                        binary=binary,
+                        env=env,
+                        queue_mode=mode,
+                        gamma1=b_g1,
+                        gamma2=b_g2,
+                        queue_size=f"{cap}p",
+                        red_min_th=r_min,
+                        red_max_th=r_max,
+                        red_max_p=r_p,
+                        red_qw=red_qw,
+                        duration=duration,
+                        drain_time=drain_time,
+                        warmup=warmup,
+                        rng_run=seed,
+                    )
+                    return cap, mode, r_min, r_max, r_p, res
+
+                buf_grouped: Dict[Tuple[int, str], Tuple[float, float, float, List[Tuple[Dict[str, str], Dict[str, str]]]]] = {}
+                with ThreadPoolExecutor(max_workers=jobs) as pool:
+                    for cap, mode, r_min, r_max, r_p, (net_row, q_rows, _) in pool.map(_exec_buf, buf_tasks):
+                        r5 = next(q for q in q_rows if q["queue"] == "R5")
+                        entry = buf_grouped.setdefault((cap, mode), (r_min, r_max, r_p, []))
+                        entry[3].append((net_row, r5))
+
+                for cap in b_caps:
+                    for mode in ("droptail", "red"):
+                        r_min, r_max, r_p, samples = buf_grouped[(cap, mode)]
+                        n_s = len(samples)
+                        buffer_rows.append(
+                            dict(
+                                testId=b_tid,
+                                gamma1Pps=b_g1,
+                                gamma2Pps=b_g2,
+                                queueMode=mode,
+                                queueCap=cap,
+                                redMinTh=r_min if mode == "red" else 0.0,
+                                redMaxTh=r_max if mode == "red" else 0.0,
+                                redMaxP=r_p if mode == "red" else 0.0,
+                                seeds=n_s,
+                                meanDelayFlowMonMs=sum(float(n["meanDelayFlowMonMs"]) for n, _ in samples) / n_s,
+                                lossPercent=sum(float(n["lossPercent"]) for n, _ in samples) / n_s,
+                                goodputMbps=sum(float(n["goodputMbps"]) for n, _ in samples) / n_s,
+                                r5LqMeas=sum(float(q["lqMeas"]) for _, q in samples) / n_s,
+                                r5EarlyDrops=sum(float(q["earlyDrops"]) for _, q in samples) / n_s,
+                                r5OverflowDrops=sum(float(q["overflowDrops"]) for _, q in samples) / n_s,
+                            )
+                        )
+                with buffer_csv.open("w", newline="") as f:
+                    w = csv.DictWriter(f, fieldnames=list(buffer_rows[0].keys()))
+                    w.writeheader()
+                    w.writerows(buffer_rows)
 
         if "redThresholdSweep" in sens_cfg:
             rs = sens_cfg["redThresholdSweep"]  # type: ignore[assignment]
@@ -1594,6 +1758,7 @@ def main() -> int:
             plots_dir / "07_red_thresholds.svg",
             red_rows,
             int(float(red_rows[0]["queueCap"])),
+            test_cases=test_cases,
         )
     write_markdown_summary(
         out_dir / "experiment-summary.md",
